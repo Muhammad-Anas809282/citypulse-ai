@@ -2,7 +2,7 @@ import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { PageHeader } from '@/components/PageHeader'
 import { Reveal } from '@/components/motion/Reveal'
-import { Badge, Button, Card, CardHeader } from '@/components/ui'
+import { Badge, /* Button, */ Card, CardHeader } from '@/components/ui'
 import { groupOf, type NavItem } from '@/config/navigation'
 import { CURRENT_PHASE, phaseName } from '@/config/phases'
 import { roleConfig } from '@/config/roles'
@@ -25,7 +25,7 @@ export function ModulePage({ item }: { item: NavItem }) {
             <p className="mt-4 max-w-prose text-body text-ink-2">
               This screen arrives in phase {item.phase}, {phaseName(item.phase)}. The project is in phase {CURRENT_PHASE}, {phaseName(CURRENT_PHASE).toLowerCase()}, and each phase starts only after the one before it is approved.
             </p>
-            <Button asChild className="mt-6" trailingIcon={ArrowRight}><Link to="/design/components">See the components it will use</Link></Button>
+            {/* <Button asChild className="mt-6" trailingIcon={ArrowRight}><Link to="/design/components">See the components it will use</Link></Button> */}
           </Card>
         </Reveal>
         <Reveal from="right" className="grid gap-5">

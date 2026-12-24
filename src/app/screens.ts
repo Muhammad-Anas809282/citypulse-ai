@@ -15,12 +15,13 @@ const file = (shape: Shape, load: Load) => ({ shape, load: twice(load), Screen: 
  * shows ModulePage.
  */
 export const screens: Record<string, ReturnType<typeof file>> = {
-  '/design/brand': file('plain', () => import('@/pages/design/Brand')),
-  '/design/colour': file('plain', () => import('@/pages/design/Colour')),
-  '/design/type': file('plain', () => import('@/pages/design/Typography')),
-  '/design/icons': file('plain', () => import('@/pages/design/Icons')),
-  '/design/components': file('plain', () => import('@/pages/design/Components')),
-  '/design/roles': file('plain', () => import('@/pages/design/Roles')),
+  // The design system section is switched off. See the design group in config/navigation.ts.
+  // '/design/brand': file('plain', () => import('@/pages/design/Brand')),
+  // '/design/colour': file('plain', () => import('@/pages/design/Colour')),
+  // '/design/type': file('plain', () => import('@/pages/design/Typography')),
+  // '/design/icons': file('plain', () => import('@/pages/design/Icons')),
+  // '/design/components': file('plain', () => import('@/pages/design/Components')),
+  // '/design/roles': file('plain', () => import('@/pages/design/Roles')),
   '/citizen/feed': file('list', () => import('@/pages/citizen/Feed')),
   '/citizen/incidents/:id': file('detail', () => import('@/pages/citizen/Incident')),
   '/citizen/report': file('form', () => import('@/pages/citizen/Report')),

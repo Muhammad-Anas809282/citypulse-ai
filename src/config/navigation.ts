@@ -1,7 +1,8 @@
 import {
-  BadgeCheck, Bell, Bookmark, BrainCircuit, Building2, ChartColumn, ClipboardList, Component, Fingerprint,
-  FilePlus2, HardHat, Home, Inbox, LayoutDashboard, Map, MapPinned, Palette, Route, Scale, ScrollText, Settings,
-  Shapes, ShieldAlert, SlidersHorizontal, Type, User, Users, Waypoints, Wrench, type LucideIcon,
+  BadgeCheck, Bell, Bookmark, BrainCircuit, Building2, ChartColumn, ClipboardList,
+  FilePlus2, HardHat, Home, Inbox, LayoutDashboard, Map, MapPinned, Route, Scale, ScrollText, Settings,
+  ShieldAlert, SlidersHorizontal, User, Users, Wrench, type LucideIcon,
+  // Component, Fingerprint, Palette, Shapes, Type, Waypoints,
 } from 'lucide-react'
 import { matchPath } from 'react-router'
 import { can, type Capability } from '@/domain/access'
@@ -28,22 +29,24 @@ export interface NavGroup {
   items: NavItem[]
 }
 
-const everyone: Role[] = ['citizen', 'official', 'admin']
+// const everyone: Role[] = ['citizen', 'official', 'admin']
 
 export const navGroups: NavGroup[] = [
-  {
-    id: 'design',
-    label: 'Design system',
-    roles: everyone,
-    items: [
-      { path: '/design/brand', label: 'Brand', icon: Fingerprint, phase: 1, requires: 'design.view', summary: 'Logo, lockups and voice' },
-      { path: '/design/colour', label: 'Colour', icon: Palette, phase: 1, requires: 'design.view', summary: 'Palette, themes and contrast' },
-      { path: '/design/type', label: 'Typography', icon: Type, phase: 1, requires: 'design.view', summary: 'Typefaces and scale' },
-      { path: '/design/icons', label: 'Icons', icon: Shapes, phase: 1, requires: 'design.view', summary: 'Icon set and civic symbols' },
-      { path: '/design/components', label: 'Components', icon: Component, phase: 1, requires: 'design.view', summary: 'Buttons, inputs, cards and more' },
-      { path: '/design/roles', label: 'Roles and access', icon: Waypoints, phase: 1, requires: 'design.view', summary: 'Who sees what' },
-    ],
-  },
+  // The design system section is switched off. To bring it back, uncomment this group, its icons and `everyone` above,
+  // its screens in app/screens.ts, and the links in SiteFooter.tsx and ModulePage.tsx.
+  // {
+  //   id: 'design',
+  //   label: 'Design system',
+  //   roles: everyone,
+  //   items: [
+  //     { path: '/design/brand', label: 'Brand', icon: Fingerprint, phase: 1, requires: 'design.view', summary: 'Logo, lockups and voice' },
+  //     { path: '/design/colour', label: 'Colour', icon: Palette, phase: 1, requires: 'design.view', summary: 'Palette, themes and contrast' },
+  //     { path: '/design/type', label: 'Typography', icon: Type, phase: 1, requires: 'design.view', summary: 'Typefaces and scale' },
+  //     { path: '/design/icons', label: 'Icons', icon: Shapes, phase: 1, requires: 'design.view', summary: 'Icon set and civic symbols' },
+  //     { path: '/design/components', label: 'Components', icon: Component, phase: 1, requires: 'design.view', summary: 'Buttons, inputs, cards and more' },
+  //     { path: '/design/roles', label: 'Roles and access', icon: Waypoints, phase: 1, requires: 'design.view', summary: 'Who sees what' },
+  //   ],
+  // },
   {
     id: 'citizen',
     label: 'My city',

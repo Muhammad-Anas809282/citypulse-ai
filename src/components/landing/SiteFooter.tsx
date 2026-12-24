@@ -31,7 +31,7 @@ export function SiteFooter() {
           <List title="For staff">
             <li><Link to={staffSignInPath()} className={link}>Staff sign-in</Link></li>
             <li><Link to="/staff/request" className={link}>Ask for access</Link></li>
-            <li><Link to="/design/brand" className={link}>Design system</Link></li>
+            {/* <li><Link to="/design/brand" className={link}>Design system</Link></li> */}
           </List>
           <List title="This demo">
             <li><Link to={demoPath} className={link}>Guided demo</Link></li>

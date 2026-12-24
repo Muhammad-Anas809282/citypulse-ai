@@ -1,0 +1,60 @@
+import type { Landmark, LatLng } from '@/domain/geo'
+
+/**
+ * Approximate positions, from OpenStreetMap (ODbL) where a match was found and placed by hand
+ * where it was not. Good enough to name a pin in the demo, not for sending a crew.
+ */
+export const areaCentres: Record<string, LatLng> = {
+  Clifton: [24.821, 67.03],
+  'DHA Phase 6': [24.8022, 67.0754],
+  'Gulshan-e-Iqbal': [24.918, 67.093],
+  'Gulistan-e-Jauhar': [24.919, 67.133],
+  Korangi: [24.83, 67.133],
+  Landhi: [24.847, 67.195],
+  Lyari: [24.8685, 66.993],
+  Malir: [24.884, 67.185],
+  Nazimabad: [24.91, 67.031],
+  'North Karachi': [24.974, 67.066],
+  'Orangi Town': [24.9461, 67.0029],
+  PECHS: [24.8685, 67.0587],
+  Saddar: [24.8575, 67.024],
+  SITE: [24.905, 67.005],
+}
+
+export const landmarks: Landmark[] = [
+  { name: 'NIPA Chowrangi', area: 'Gulshan-e-Iqbal', position: [24.9176, 67.0969] },
+  { name: 'Gulshan Chowrangi', area: 'Gulshan-e-Iqbal', position: [24.9244, 67.0916] },
+  { name: 'Hassan Square', area: 'Gulshan-e-Iqbal', position: [24.9015, 67.0739] },
+  { name: 'Moti Mahal', area: 'Gulshan-e-Iqbal', position: [24.9158, 67.0886] },
+  { name: 'Johar Mor', area: 'Gulistan-e-Jauhar', position: [24.9046, 67.114] },
+  { name: 'Johar Chowrangi', area: 'Gulistan-e-Jauhar', position: [24.9078, 67.1352] },
+  { name: 'Safoora Chowrangi', area: 'Gulistan-e-Jauhar', position: [24.9387, 67.1557] },
+  { name: 'Nagan Chowrangi', area: 'North Karachi', position: [24.965, 67.0669] },
+  { name: 'Power House Chowrangi', area: 'North Karachi', position: [24.9857, 67.0657] },
+  { name: 'Disco Mor', area: 'North Karachi', position: [24.9768, 67.0655] },
+  { name: 'Sakhi Hassan Chowrangi', area: 'North Karachi', position: [24.9548, 67.056] },
+  { name: 'Nazimabad No. 3', area: 'Nazimabad', position: [24.9059, 67.0307] },
+  { name: 'Board Office', area: 'Nazimabad', position: [24.9128, 67.0455] },
+  { name: 'Banaras Chowk', area: 'Orangi Town', position: [24.9325, 67.0154] },
+  { name: 'Habib Bank Chowrangi', area: 'SITE', position: [24.9113, 67.0142] },
+  { name: 'Siemens Chowrangi', area: 'SITE', position: [24.9031, 67.0026] },
+  { name: 'Lea Market', area: 'Lyari', position: [24.8606, 67.0003] },
+  { name: 'Cheel Chowk', area: 'Lyari', position: [24.8737, 67.0103] },
+  { name: 'Agra Taj Colony', area: 'Lyari', position: [24.8716, 66.982] },
+  { name: 'Empress Market', area: 'Saddar', position: [24.8621, 67.0295] },
+  { name: 'Shaheen Complex', area: 'Saddar', position: [24.8508, 67.0195] },
+  { name: 'Numaish Chowrangi', area: 'Saddar', position: [24.8727, 67.0332] },
+  { name: 'Tariq Road', area: 'PECHS', position: [24.868, 67.0575] },
+  { name: 'Jheel Park', area: 'PECHS', position: [24.8709, 67.0629] },
+  { name: 'Nursery, Shahrah-e-Faisal', area: 'PECHS', position: [24.8612, 67.0628] },
+  { name: 'Do Talwar', area: 'Clifton', position: [24.821, 67.0341] },
+  { name: 'Teen Talwar', area: 'Clifton', position: [24.8338, 67.0337] },
+  { name: 'Boat Basin', area: 'Clifton', position: [24.8214, 67.0183] },
+  { name: 'Khayaban-e-Ittehad', area: 'DHA Phase 6', position: [24.799, 67.07] },
+  { name: 'Korangi No. 5', area: 'Korangi', position: [24.8291, 67.133] },
+  { name: 'Korangi Crossing', area: 'Korangi', position: [24.817, 67.108] },
+  { name: 'Babar Market', area: 'Landhi', position: [24.8467, 67.1898] },
+  { name: 'Quaidabad', area: 'Landhi', position: [24.8551, 67.2117] },
+  { name: 'Malir Halt', area: 'Malir', position: [24.8844, 67.1746] },
+  { name: 'Malir Cantt', area: 'Malir', position: [24.9519, 67.2262] },
+]

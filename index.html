@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>CityPulse AI</title>
+    <meta name="description" content="CityPulse AI is a civic platform for Karachi. Citizens report city problems, AI sorts them, and departments resolve them in the open." />
+    <meta name="theme-color" content="#062A33" />
+    <meta property="og:title" content="CityPulse AI: Karachi, reported and repaired in the open" />
+    <meta property="og:description" content="Photograph the flooded road, the dark street or the open manhole, and watch it get fixed. A hackathon demonstration." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <script>
+      // Set the theme before first paint so a dark-mode visitor never sees a light flash.
+      try {
+        var saved = JSON.parse(localStorage.getItem('citypulse.theme') || 'null')
+        var pref = saved && saved.state ? saved.state.preference : 'system'
+        var dark = pref === 'dark' || (pref !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      } catch (e) {}
+    </script>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

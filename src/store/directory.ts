@@ -1,0 +1,75 @@
+import { create } from 'zustand'
+import { setStaffAccess } from '@/data/auth'
+import { cityData } from '@/data/source'
+import type { Official } from '@/domain/operations'
+import type { Category, CategoryId, Department, DepartmentId } from '@/domain/types'
+import { usePlatform } from './platform'
+import { officialIdOf, useSession } from './session'
+
+interface DirectoryState {
+  areas: string[]
+  categories: Category[]
+  departments: Department[]
+  /** Officials who may sign in. */
+  officials: Official[]
+  /** Everyone who was ever let in, including those whose access was taken away. */
+  staff: Official[]
+  status: 'idle' | 'ready' | 'error'
+  load: () => Promise<void>
+}
+
+type Base = Pick<DirectoryState, 'areas' | 'categories' | 'departments' | 'officials'>
+let base: Base | null = null
+
+/** The city's own lists, with every change administrators have made since. */
+function current({ areas, categories, departments, officials }: Base) {
+  const { departments: changed, owners, staff: added, revoked } = usePlatform.getState()
+  const staff = [...officials, ...added]
+  return {
+    areas,
+    categories: categories.map((c) => ({ ...c, departmentId: owners[c.id] ?? c.departmentId })),
+    departments: [...departments.map((d) => changed.find((x) => x.id === d.id) ?? d), ...changed.filter((x) => !departments.some((d) => d.id === x.id))],
+    staff,
+    officials: staff.filter((o) => !revoked.includes(o.id)),
+  }
+}
+
+/** Reference data that almost every screen needs: areas, categories, departments and who runs them. */
+export const useDirectory = create<DirectoryState>()((set, get) => ({
+  areas: [],
+  categories: [],
+  departments: [],
+  officials: [],
+  staff: [],
+  status: 'idle',
+  load: async () => {
+    if (get().status === 'ready') return
+    try {
+      const [areas, categories, departments, officials] = await Promise.all([cityData.listAreas(), cityData.listCategories(), cityData.listDepartments(), cityData.listOfficials()])
+      base = { areas, categories, departments, officials }
+      set({ ...current(base), status: 'ready' })
+    } catch {
+      set({ status: 'error' })
+    }
+  },
+}))
+
+usePlatform.subscribe((now, before) => {
+  if (now.staff === before.staff && now.revoked === before.revoked && now.departments === before.departments && now.owners === before.owners) return
+  setStaffAccess({ added: now.staff, revoked: now.revoked })
+  if (base) useDirectory.setState(current(base))
+  // Losing access takes effect at once, also for someone at their desk.
+  const { officialId } = useSession.getState()
+  if (officialId && now.revoked.includes(officialId)) useSession.setState({ officialId: null })
+})
+setStaffAccess({ added: usePlatform.getState().staff, revoked: usePlatform.getState().revoked })
+
+export const useCategory = (id: CategoryId) => useDirectory((s) => s.categories.find((c) => c.id === id))
+export const useDepartment = (id: DepartmentId | string) => useDirectory((s) => s.departments.find((d) => d.id === id))
+
+/** The official who is signed in, or null for everyone else. */
+export function useOfficial(): Official | null {
+  const id = useSession((s) => officialIdOf(s))
+  return useDirectory((s) => s.officials.find((o) => o.id === id) ?? null)
+}
+export const officialNow = () => useDirectory.getState().officials.find((o) => o.id === officialIdOf(useSession.getState())) ?? null

@@ -1,0 +1,153 @@
+/*
+ * CityPulse AI design tokens. This file is the single source of truth for colour.
+ * tests/contrast.test.ts parses it, so keep every value a 6-digit hex.
+ *
+ * Harbour (petrol)      the platform: navigation, primary actions, links, progress
+ * Bougainvillea (pink)  AI output only, so a person can always tell what a model produced
+ * Severity              low, moderate, high, critical. Never used for decoration.
+ */
+:root,
+[data-theme='light'] {
+  color-scheme: light;
+
+  --canvas: #f2f6f6;
+  --surface: #ffffff;
+  --sunken: #e7eeef;
+  --hover: #dde7e8;
+  --line: #d2dedf;
+  --line-strong: #74898d;
+
+  --ink: #0c2227;
+  --ink-2: #3d5358;
+  --ink-3: #54696e;
+
+  --primary: #0b6075;
+  --primary-hover: #074453;
+  --on-primary: #ffffff;
+  --primary-soft: #d9edf2;
+  --primary-ink: #08505f;
+
+  --ai: #b01e6b;
+  --ai-hover: #86114f;
+  --on-ai: #ffffff;
+  --ai-soft: #fbe4ef;
+  --ai-ink: #931556;
+
+  --low: #4b6b72;
+  --low-soft: #e2eaec;
+  --low-ink: #3a555b;
+  --moderate: #96690a;
+  --moderate-soft: #fbeecb;
+  --moderate-ink: #6f4c00;
+  --high: #bd4c0b;
+  --high-soft: #fde6d6;
+  --high-ink: #8f3704;
+  --critical: #b3221a;
+  --critical-hover: #86140e;
+  --on-critical: #ffffff;
+  --critical-soft: #fce2df;
+  --critical-ink: #931a13;
+
+  /* Heatmap only: from some to a lot. Drawn see-through, so it starts brighter than the severity scale. */
+  --heat-1: #eeb220;
+  --heat-2: #e2601a;
+  --heat-3: #b8141c;
+
+  --success: #1a7a45;
+  --success-soft: #d9f2e3;
+  --success-ink: #125c33;
+  --info: #2560b8;
+  --info-soft: #dfeafb;
+  --info-ink: #1c4b91;
+
+  --side: #062a33;
+  --side-raised: #0e3d49;
+  --side-line: #174753;
+  --side-ink: #e6f2f4;
+  --side-ink-2: #a3c1c8;
+  --side-accent: #6fd0e3;
+
+  /* The public site at night: the bay, its roads, and the pulse that runs along them. The same in both themes. */
+  --harbour: #062a33;
+  --harbour-deep: #041d24;
+  --vein: #1b5464;
+  --vein-main: #2f7488;
+  --pulse: #8ce4f4;
+
+  --focus: #0b6075;
+  --scrim: #04181d;
+  --shadow-tint: 200 60% 14%;
+  --shadow-alpha: 0.1;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+
+  --canvas: #08161a;
+  --surface: #0f2126;
+  --sunken: #0b1b1f;
+  --hover: #1a3238;
+  --line: #21393f;
+  --line-strong: #64858d;
+
+  --ink: #e8f1f2;
+  --ink-2: #b3c6ca;
+  --ink-3: #8fa7ac;
+
+  --primary: #5fc6db;
+  --primary-hover: #93dfee;
+  --on-primary: #04222a;
+  --primary-soft: #113740;
+  --primary-ink: #8fdcea;
+
+  --ai: #f283b8;
+  --ai-hover: #ffb0d3;
+  --on-ai: #3a0621;
+  --ai-soft: #3f182d;
+  --ai-ink: #ffadd2;
+
+  --low: #8dabb2;
+  --low-soft: #1d3338;
+  --low-ink: #b0c8cd;
+  --moderate: #e6b34d;
+  --moderate-soft: #37290c;
+  --moderate-ink: #f2ca78;
+  --high: #f69455;
+  --high-soft: #3e2212;
+  --high-ink: #ffb585;
+  --critical: #ff8779;
+  --critical-hover: #ffb0a6;
+  --on-critical: #3b0a05;
+  --critical-soft: #451b17;
+  --critical-ink: #ffaba1;
+
+  --heat-1: #f0bd4a;
+  --heat-2: #f7853f;
+  --heat-3: #ff6b66;
+
+  --success: #62cd8e;
+  --success-soft: #133521;
+  --success-ink: #93e0b2;
+  --info: #86b6ff;
+  --info-soft: #172f54;
+  --info-ink: #b0cfff;
+
+  --side: #050f12;
+  --side-raised: #112a31;
+  --side-line: #1a3239;
+  --side-ink: #e6f2f4;
+  --side-ink-2: #9ab5bb;
+  --side-accent: #6fd0e3;
+
+  /* The public site at night: the bay, its roads, and the pulse that runs along them. The same in both themes. */
+  --harbour: #062a33;
+  --harbour-deep: #041d24;
+  --vein: #1b5464;
+  --vein-main: #2f7488;
+  --pulse: #8ce4f4;
+
+  --focus: #8fdcea;
+  --scrim: #020708;
+  --shadow-tint: 200 80% 2%;
+  --shadow-alpha: 0.5;
+}

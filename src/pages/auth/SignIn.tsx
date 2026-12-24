@@ -1,0 +1,147 @@
+import { ArrowRight, ChevronLeft, Smartphone } from 'lucide-react'
+import { AnimatePresence, motion } from 'motion/react'
+import { useState, type FormEvent, type ReactNode } from 'react'
+import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
+import { signInDemo } from '@/app/demo'
+import { Alert, Button, Field, Input } from '@/components/ui'
+import { auth, formatPhone, isMobile } from '@/data/auth'
+import { NAME_LIMIT, nameProblem } from '@/domain/community'
+import { ease } from '@/lib/motion'
+import { safeNext } from '@/lib/nextPath'
+import { useCommunity } from '@/store/community'
+import { usePlatform } from '@/store/platform'
+import { useSession } from '@/store/session'
+import { AuthLayout } from './AuthLayout'
+
+type Step = 'phone' | 'code' | 'name'
+
+function StepForm({ title, description, onSubmit, onBack, children }: { title: string; description: ReactNode; onSubmit: () => void; onBack?: () => void; children: ReactNode }) {
+  const submit = (e: FormEvent) => {
+    e.preventDefault()
+    onSubmit()
+  }
+  return (
+    <motion.form
+      noValidate
+      onSubmit={submit}
+      initial={{ opacity: 0, x: 24 }}
+      animate={{ opacity: 1, x: 0 }}
+      exit={{ opacity: 0, x: -16, transition: { duration: 0.12 } }}
+      transition={{ duration: 0.28, ease: ease.out }}
+    >
+      {onBack && <Button variant="ghost" size="sm" icon={ChevronLeft} onClick={onBack} className="-ml-3 mb-3">Use another number</Button>}
+      <h1 className="text-h1">{title}</h1>
+      <p className="mt-2 mb-6 text-[1.0625rem] leading-relaxed text-ink-2">{description}</p>
+      {children}
+    </motion.form>
+  )
+}
+
+export default function SignIn() {
+  const [params] = useSearchParams()
+  const next = safeNext(params.get('next'))
+  const navigate = useNavigate()
+  const { accountId, signIn, browseAsGuest } = useSession()
+  const { createCitizen, status } = useCommunity()
+  const signUps = usePlatform((s) => s.settings.signUps)
+  const [step, setStep] = useState<Step>('phone')
+  const [phone, setPhone] = useState('')
+  const [code, setCode] = useState('')
+  const [demoCode, setDemoCode] = useState('')
+  const [name, setName] = useState('')
+  const [error, setError] = useState<string>()
+  const [busy, setBusy] = useState(false)
+
+  // New accounts continue to onboarding from there; RequireAccess decides.
+  if (accountId) return <Navigate to={next} replace />
+
+  const go = (to: Step) => {
+    setError(undefined)
+    setStep(to)
+  }
+
+  const sendCode = async () => {
+    if (!isMobile(phone)) return setError('Enter an 11-digit mobile number, such as 0300 1234567.')
+    setBusy(true)
+    const sent = await auth.requestCode(phone)
+    setBusy(false)
+    setDemoCode(sent.demoCode)
+    setCode('')
+    go('code')
+  }
+
+  const checkCode = async () => {
+    if (!/^\d{6}$/.test(code.trim())) return setError('Enter all 6 digits.')
+    setBusy(true)
+    const result = await auth.verifyCode(phone, code)
+    setBusy(false)
+    if (!result.ok) return setError('That code does not match. Check it, or send a new one.')
+    if (result.accountId && useCommunity.getState().citizens.some((c) => c.id === result.accountId)) signIn(result.accountId)
+    else if (!usePlatform.getState().settings.signUps) setError('New accounts are switched off for now. People who already have one can sign in.')
+    else go('name')
+  }
+
+  const createAccount = async () => {
+    const problem = nameProblem(name)
+    if (problem) return setError(problem)
+    if (!usePlatform.getState().settings.signUps) return setError('New accounts were switched off a moment ago. Please try again later.')
+    const citizen = createCitizen(name)
+    await auth.register(phone, citizen.id)
+    signIn(citizen.id)
+  }
+
+  return (
+    <AuthLayout
+      title="Sign in"
+      aside={
+        <>
+          <p className="display-face max-w-[13ch] text-display text-balance">Put your street on the city’s list.</p>
+          <p className="mt-4 max-w-md text-[1.0625rem] leading-relaxed text-side-ink-2">Back up what your neighbours report, and see which department has it.</p>
+          <p className="mt-8 text-small text-side-ink-2 max-lg:hidden">Demonstration platform with fictional people. Not run by any Karachi department.</p>
+        </>
+      }
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        {step === 'phone' && (
+          <StepForm key="phone" title={signUps ? 'Sign in or join' : 'Sign in'} description={signUps ? 'Use your mobile number. If you are new, we will set you up in a minute.' : 'Use the mobile number you joined with. New accounts are switched off for now.'} onSubmit={sendCode}>
+            <Field label="Mobile number" error={error} hint="Never shown to other people.">
+              <Input icon={Smartphone} type="tel" inputMode="tel" autoComplete="tel" placeholder="0300 1234567" value={phone} onChange={(e) => { setPhone(e.target.value); setError(undefined) }} />
+            </Field>
+            <Button type="submit" size="lg" loading={busy} trailingIcon={ArrowRight} className="mt-5 w-full">Send code</Button>
+            <div className="mt-8 border-t border-line pt-6">
+              <h2 className="text-h3">Just exploring?</h2>
+              <p className="mt-1 text-body text-ink-2">Ayesha is a fictional resident of Gulshan-e-Iqbal with reports, replies and alerts already in place.</p>
+              <div className="mt-4 flex flex-wrap gap-2">
+                <Button variant="secondary" disabled={status !== 'ready'} onClick={signInDemo}>Continue as Ayesha</Button>
+                <Button variant="ghost" onClick={() => { browseAsGuest(); navigate(next) }}>Look around without an account</Button>
+              </div>
+            </div>
+            <p className="mt-8 text-body text-ink-2">Do you work at a department? <Link to="/staff/sign-in" className="rounded-sm font-semibold text-primary underline underline-offset-3">Staff sign-in</Link></p>
+          </StepForm>
+        )}
+        {step === 'code' && (
+          <StepForm key="code" title="Enter your code" description={<>We made a 6-digit code for <span className="tabular font-semibold whitespace-nowrap text-ink">{formatPhone(phone)}</span>.</>} onSubmit={checkCode} onBack={() => go('phone')}>
+            <Alert title="This is a demo, so no SMS was sent" action={<Button size="sm" variant="secondary" onClick={() => { setCode(demoCode); setError(undefined) }}>Fill it in</Button>}>
+              Your code is <span className="tabular font-semibold text-ink">{demoCode}</span>.
+            </Alert>
+            <div className="mt-5">
+              <Field label="6-digit code" error={error}>
+                <Input autoFocus inputMode="numeric" autoComplete="one-time-code" maxLength={6} value={code} onChange={(e) => { setCode(e.target.value.replace(/\D/g, '')); setError(undefined) }} className="tabular h-13 text-[1.375rem] tracking-[0.35em] sm:text-[1.375rem]" />
+              </Field>
+            </div>
+            <Button type="submit" size="lg" loading={busy} className="mt-5 w-full">Continue</Button>
+            <Button variant="ghost" className="mt-2 w-full" disabled={busy} onClick={sendCode}>Send a new code</Button>
+          </StepForm>
+        )}
+        {step === 'name' && (
+          <StepForm key="name" title="What should we call you?" description="Neighbours see this beside your comments. You can hide it later." onSubmit={createAccount}>
+            <Field label="Your name" error={error}>
+              <Input autoFocus autoComplete="name" maxLength={NAME_LIMIT + 10} value={name} onChange={(e) => { setName(e.target.value); setError(undefined) }} />
+            </Field>
+            <Button type="submit" size="lg" trailingIcon={ArrowRight} className="mt-5 w-full">Create my account</Button>
+          </StepForm>
+        )}
+      </AnimatePresence>
+    </AuthLayout>
+  )
+}

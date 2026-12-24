@@ -1,0 +1,102 @@
+/* Leaflet goes into the lowest layer, so utilities and components win without extra weight. */
+@import 'leaflet/dist/leaflet.css' layer(base);
+
+@layer components {
+  .leaflet-container {
+    background: var(--sunken);
+    font: inherit;
+  }
+  .leaflet-container .leaflet-control-attribution {
+    background: var(--surface);
+    color: var(--ink-3);
+    font-size: 0.6875rem;
+    border-top-left-radius: var(--radius-sm);
+  }
+  .leaflet-container .leaflet-control-attribution a { color: var(--ink-2) }
+  /* Clear of a sheet that covers the lower part of the map. The credit must always be readable. */
+  .leaflet-container .leaflet-bottom,
+  .above-cover {
+    transform: translateY(calc(-1 * var(--cover, 0px)));
+    transition: transform 300ms cubic-bezier(0.32, 0.72, 0, 1);
+  }
+
+  /* OpenStreetMap tiles are drawn for light screens. Dark theme inverts them and keeps the hues. */
+  [data-theme='dark'] .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) brightness(0.92) contrast(0.88);
+  }
+  /* Streets step back to near-grey, so the only strong colour on the map is how bad something is. */
+  .map-quiet .leaflet-tile-pane {
+    filter: grayscale(0.78) contrast(0.82) brightness(1.08);
+  }
+  [data-theme='dark'] .map-quiet .leaflet-tile-pane {
+    filter: invert(1) hue-rotate(180deg) grayscale(0.8) brightness(0.8) contrast(0.8);
+  }
+
+  .level-low { --level: var(--low); --level-soft: var(--low-soft); --level-ink: var(--low-ink) }
+  .level-moderate { --level: var(--moderate); --level-soft: var(--moderate-soft); --level-ink: var(--moderate-ink) }
+  .level-high { --level: var(--high); --level-soft: var(--high-soft); --level-ink: var(--high-ink) }
+  .level-critical { --level: var(--critical); --level-soft: var(--critical-soft); --level-ink: var(--critical-ink) }
+
+  /* Leaflet writes colours as SVG attributes, which any CSS rule outranks. */
+  .map-shape { fill: none; stroke: var(--level); stroke-width: 2; stroke-opacity: 1; stroke-linejoin: round; stroke-linecap: round; transition: fill-opacity 180ms ease, stroke-width 180ms ease }
+  .map-shape.shape-casing { stroke: var(--surface); stroke-width: 10; stroke-opacity: 0.9 }
+  .map-shape.shape-flood { fill: var(--level); fill-opacity: 0.3; stroke-width: 1.5 }
+  .map-shape.shape-power { fill: var(--level); fill-opacity: 0.12; stroke-width: 2.5; stroke-dasharray: 1 6 }
+  .map-shape.shape-traffic { stroke-width: 6 }
+  /* Barrier tape. */
+  .map-shape.shape-road { stroke-width: 7; stroke-dasharray: 8 7; stroke-linecap: butt }
+  /* A string of beads. */
+  .map-shape.shape-drain { stroke-width: 5; stroke-dasharray: 0.1 9 }
+  .map-shape.shape-district { fill: var(--level); fill-opacity: 0.24; stroke: var(--ink-3); stroke-width: 1.25 }
+  .map-shape.shape-inner { fill: var(--primary); fill-opacity: 0.05; stroke: var(--primary); stroke-width: 1; stroke-opacity: 0.35 }
+  /* A district nobody looks after. */
+  .map-shape.shape-gap { fill: var(--critical); fill-opacity: 0.16; stroke: var(--critical); stroke-width: 2; stroke-dasharray: 5 6 }
+  .map-shape.shape-border { stroke: var(--primary); stroke-width: 2.5 }
+  .map-shape.shape-chosen { stroke: var(--primary); stroke-width: 3 }
+  .map-shape.is-selected.shape-flood { fill-opacity: 0.45; stroke-width: 3 }
+  .map-shape.is-selected.shape-power { fill-opacity: 0.26; stroke-width: 3.5 }
+  .map-shape.is-selected.shape-traffic,
+  .map-shape.is-selected.shape-road { stroke-width: 9 }
+  .map-shape.is-selected.shape-drain { stroke-width: 8; stroke-dasharray: 0.1 11 }
+  .map-shape.is-selected.shape-inner { fill-opacity: 0.2 }
+  .map-shape.is-selected.shape-district { fill-opacity: 0.42; stroke: var(--primary); stroke-width: 3 }
+  @media (hover: hover) and (pointer: fine) {
+    .map-shape.leaflet-interactive.shape-flood:hover { fill-opacity: 0.42 }
+    .map-shape.leaflet-interactive.shape-power:hover,
+    .map-shape.leaflet-interactive.shape-district:hover { fill-opacity: 0.33 }
+    .map-shape.leaflet-interactive.shape-inner:hover { fill-opacity: 0.14 }
+    .map-shape.leaflet-interactive.shape-traffic:hover { stroke-width: 8 }
+  }
+  /* Ways through the city. The chosen one is petrol, others step back to grey, and trouble keeps its level colour. */
+  .map-shape.shape-way-casing { stroke: var(--surface); stroke-width: 9; stroke-opacity: 0.95 }
+  .map-shape.shape-way { stroke: var(--ink-3); stroke-width: 5 }
+  .map-shape.shape-route-casing { stroke: var(--surface); stroke-width: 12; stroke-opacity: 1 }
+  .map-shape.shape-route { stroke: var(--primary); stroke-width: 7 }
+  .map-shape.shape-trouble { stroke: var(--level); stroke-width: 7 }
+  .map-shape.shape-steps { stroke: var(--primary); stroke-width: 5; stroke-dasharray: 0.1 9 }
+  .map-shape.shape-link { stroke: var(--ink-3); stroke-width: 3; stroke-dasharray: 0.1 7 }
+  /* A wide, invisible line that is easy to press. */
+  .map-shape.shape-press { stroke: transparent; stroke-width: 22 }
+  .map-shape:focus { outline: none }
+
+  .map-marker { background: none; border: 0; border-radius: var(--radius-md) }
+  .map-marker:focus-visible { outline: 3px solid var(--focus); outline-offset: 3px }
+  .map-marker > div > * { transition: opacity 160ms var(--ease-out), scale 160ms var(--ease-out) }
+  @starting-style {
+    .map-marker > div > * { opacity: 0; scale: 0.9 }
+  }
+  @keyframes ripple { from { transform: scale(0.6); opacity: 0.55 } to { transform: scale(1.55); opacity: 0 } }
+
+  .map-popup .leaflet-popup-content-wrapper {
+    padding: 0;
+    overflow: hidden;
+    background: var(--surface);
+    color: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-float);
+  }
+  .map-popup .leaflet-popup-content { margin: 0; font: inherit; line-height: inherit }
+  .map-popup .leaflet-popup-content p { margin-block: 0 }
+  .map-popup .leaflet-popup-tip { background: var(--surface); box-shadow: none; border: 1px solid var(--line) }
+}

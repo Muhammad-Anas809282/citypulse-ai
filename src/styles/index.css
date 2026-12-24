@@ -1,0 +1,318 @@
+@import 'tailwindcss';
+@import './tokens.css';
+
+@theme {
+  --color-*: initial;
+  --color-white: #ffffff;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-display: 'Archivo Variable', 'Public Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+  --font-urdu: 'Noto Nastaliq Urdu', serif;
+
+  --text-*: initial;
+  --text-display: clamp(2.375rem, 1.6rem + 3vw, 3.75rem);
+  --text-display--line-height: 1.02;
+  --text-display--letter-spacing: -0.028em;
+  /* The public site only, where a heading may fill the screen. */
+  --text-hero: clamp(2.75rem, 1.35rem + 4.9vw, 5.75rem);
+  --text-hero--line-height: 0.98;
+  --text-hero--letter-spacing: -0.035em;
+  --text-title: clamp(2rem, 1.35rem + 2.5vw, 3.5rem);
+  --text-title--line-height: 1.04;
+  --text-title--letter-spacing: -0.028em;
+  --text-lead: clamp(1.0625rem, 1rem + 0.28vw, 1.25rem);
+  --text-lead--line-height: 1.55;
+  --text-h1: clamp(1.75rem, 1.5rem + 1vw, 2.25rem);
+  --text-h1--line-height: 1.1;
+  --text-h1--letter-spacing: -0.022em;
+  --text-h2: 1.375rem;
+  --text-h2--line-height: 1.25;
+  --text-h2--letter-spacing: -0.014em;
+  --text-h3: 1.0625rem;
+  --text-h3--line-height: 1.35;
+  --text-h3--letter-spacing: -0.006em;
+  --text-body: 0.9375rem;
+  --text-body--line-height: 1.6;
+  --text-small: 0.8125rem;
+  --text-small--line-height: 1.5;
+  --text-caption: 0.75rem;
+  --text-caption--line-height: 1.4;
+
+  --radius-*: initial;
+  --radius-sm: 6px;
+  --radius-md: 9px;
+  --radius-lg: 14px;
+  --radius-xl: 20px;
+  --radius-full: 999px;
+
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-sunken: var(--sunken);
+  --color-hover: var(--hover);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-soft: var(--primary-soft);
+  --color-primary-ink: var(--primary-ink);
+  --color-ai: var(--ai);
+  --color-ai-hover: var(--ai-hover);
+  --color-on-ai: var(--on-ai);
+  --color-ai-soft: var(--ai-soft);
+  --color-ai-ink: var(--ai-ink);
+  --color-low: var(--low);
+  --color-low-soft: var(--low-soft);
+  --color-low-ink: var(--low-ink);
+  --color-moderate: var(--moderate);
+  --color-moderate-soft: var(--moderate-soft);
+  --color-moderate-ink: var(--moderate-ink);
+  --color-high: var(--high);
+  --color-high-soft: var(--high-soft);
+  --color-high-ink: var(--high-ink);
+  --color-critical: var(--critical);
+  --color-critical-hover: var(--critical-hover);
+  --color-on-critical: var(--on-critical);
+  --color-critical-soft: var(--critical-soft);
+  --color-critical-ink: var(--critical-ink);
+  --color-heat-1: var(--heat-1);
+  --color-heat-2: var(--heat-2);
+  --color-heat-3: var(--heat-3);
+  --color-success: var(--success);
+  --color-success-soft: var(--success-soft);
+  --color-success-ink: var(--success-ink);
+  --color-info: var(--info);
+  --color-info-soft: var(--info-soft);
+  --color-info-ink: var(--info-ink);
+  --color-side: var(--side);
+  --color-side-raised: var(--side-raised);
+  --color-side-line: var(--side-line);
+  --color-side-ink: var(--side-ink);
+  --color-side-ink-2: var(--side-ink-2);
+  --color-side-accent: var(--side-accent);
+  --color-harbour: var(--harbour);
+  --color-harbour-deep: var(--harbour-deep);
+  --color-vein: var(--vein);
+  --color-vein-main: var(--vein-main);
+  --color-pulse: var(--pulse);
+  --color-focus: var(--focus);
+  --color-scrim: var(--scrim);
+
+  --shadow-card: 0 1px 2px hsl(var(--shadow-tint) / calc(var(--shadow-alpha) * 0.6));
+  --shadow-float: 0 2px 6px hsl(var(--shadow-tint) / calc(var(--shadow-alpha) * 0.7)),
+    0 16px 40px -8px hsl(var(--shadow-tint) / calc(var(--shadow-alpha) * 2));
+}
+
+@layer base {
+  * {
+    border-color: var(--line);
+  }
+  html {
+    scroll-padding-top: 5.5rem;
+    -webkit-tap-highlight-color: transparent;
+  }
+  body {
+    background: var(--canvas);
+    color: var(--ink);
+    font-family: var(--font-sans);
+    font-size: var(--text-body);
+    line-height: 1.6;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 650;
+    font-stretch: 108%;
+    text-wrap: balance;
+  }
+  p {
+    text-wrap: pretty;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--primary);
+    color: var(--on-primary);
+  }
+  button:not(:disabled),
+  [role='button']:not([aria-disabled='true']),
+  [role='menuitemradio'],
+  [role='option'] {
+    cursor: pointer;
+  }
+}
+
+/*
+ * --bar is the height of the bottom bar on phones, and nothing where there is none. Whatever is fixed or sticky at
+ * the bottom adds it, so nothing is ever hidden behind the bar. While the guided demo is open its strip takes the place
+ * of the bar, at every width. --guide is the height of that strip, measured as it changes.
+ */
+:root {
+  --bar: 0px;
+  --guide: 0px;
+}
+@media (max-width: 47.99rem) {
+  :root:has([data-bottom-bar]) {
+    --bar: calc(4rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+:root:has([data-guide-dock]) {
+  --bar: var(--guide);
+  [data-bottom-bar] {
+    display: none;
+  }
+}
+
+.guide-ring {
+  border: 3px solid var(--primary);
+  box-shadow: 0 0 0 5px color-mix(in srgb, var(--pulse) 45%, transparent);
+  transition: opacity 180ms var(--ease-out);
+}
+.guide-press {
+  background: color-mix(in srgb, var(--pulse) 70%, transparent);
+  animation: guide-press 320ms var(--ease-out) forwards;
+}
+@keyframes guide-press { from { transform: scale(0.3); opacity: 1 } to { transform: scale(1); opacity: 0 } }
+
+@layer base {
+  /* A double tap on a control is two presses, not a zoom, so the browser need not wait to find out. */
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  [role='button'],
+  [role='switch'],
+  [role='slider'] {
+    touch-action: manipulation;
+  }
+}
+
+@utility display-face {
+  font-family: var(--font-display);
+  font-stretch: 108%;
+  font-weight: 650;
+}
+
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Under a finger, a small control answers to 44 px around its middle, and looks the same. It needs a position of its own. */
+@utility hit {
+  @media (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: max(100%, 2.75rem);
+      height: max(100%, 2.75rem);
+      transform: translate(-50%, -50%);
+    }
+  }
+}
+
+/* Fill-sweep hover: a second colour wipes in from the leading edge. */
+@utility sweep {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: -1px;
+    z-index: -1;
+    background: var(--sweep);
+    transform: scaleX(0);
+    transform-origin: right;
+    transition: transform 280ms var(--ease-out);
+  }
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled)::before {
+      transform: scaleX(1);
+      transform-origin: left;
+    }
+  }
+}
+
+/* Enter and exit motion for Radix layers. Exits run faster than entrances. */
+@keyframes fade-in { from { opacity: 0 } }
+@keyframes fade-out { to { opacity: 0 } }
+@keyframes pop-in { from { opacity: 0; transform: scale(0.96) } }
+@keyframes pop-out { to { opacity: 0; transform: scale(0.98) } }
+@keyframes dialog-in { from { opacity: 0; transform: translateY(10px) scale(0.98) } }
+@keyframes slide-left-in { from { transform: translateX(-100%) } }
+@keyframes slide-left-out { to { transform: translateX(-100%) } }
+@keyframes slide-right-in { from { transform: translateX(100%) } }
+@keyframes slide-right-out { to { transform: translateX(100%) } }
+@keyframes slide-bottom-in { from { transform: translateY(100%) } }
+@keyframes slide-bottom-out { from { transform: translateY(var(--pulled, 0)) } to { transform: translateY(100%) } }
+@keyframes accordion-in { from { height: 0 } to { height: var(--radix-accordion-content-height) } }
+@keyframes accordion-out { from { height: var(--radix-accordion-content-height) } to { height: 0 } }
+@keyframes route-light { 0% { offset-distance: 0%; opacity: 0 } 4%, 96% { opacity: 1 } 100% { offset-distance: 100%; opacity: 0 } }
+@keyframes shimmer { to { transform: translateX(100%) } }
+/* The AI reading a photo: a lit edge travels down, then back up. */
+@keyframes scan { from { transform: translateY(-100%) } to { transform: translateY(0) } }
+
+@layer components {
+  .layer-overlay[data-state='open'] { animation: fade-in 200ms var(--ease-out) }
+  .layer-overlay[data-state='closed'] { animation: fade-out 140ms var(--ease-out) forwards }
+  .layer-pop { transform-origin: var(--radix-popper-transform-origin, center) }
+  .layer-pop[data-state='open'],
+  .layer-pop[data-state='delayed-open'] { animation: pop-in 160ms var(--ease-out) }
+  .layer-pop[data-state='closed'] { animation: pop-out 100ms var(--ease-out) forwards }
+  .layer-dialog[data-state='open'] { animation: dialog-in 220ms var(--ease-out) }
+  .layer-dialog[data-state='closed'] { animation: pop-out 140ms var(--ease-out) forwards }
+  .layer-left[data-state='open'] { animation: slide-left-in 320ms var(--ease-drawer) }
+  .layer-left[data-state='closed'] { animation: slide-left-out 200ms var(--ease-drawer) forwards }
+  .layer-right[data-state='open'] { animation: slide-right-in 320ms var(--ease-drawer) }
+  .layer-right[data-state='closed'] { animation: slide-right-out 200ms var(--ease-drawer) forwards }
+  .layer-bottom[data-state='open'] { animation: slide-bottom-in 320ms var(--ease-drawer) }
+  .layer-bottom[data-state='closed'] { animation: slide-bottom-out 200ms var(--ease-drawer) forwards }
+  /* On phones, dialogs and side panels rise from the bottom edge, near the thumb. */
+  @media (width < 40rem) {
+    .layer-sheet[data-state='open'] { animation: slide-bottom-in 320ms var(--ease-drawer) }
+    .layer-sheet[data-state='closed'] { animation: slide-bottom-out 200ms var(--ease-drawer) forwards }
+  }
+  .layer-accordion[data-state='open'] { animation: accordion-in 220ms var(--ease-out) }
+  .layer-accordion[data-state='closed'] { animation: accordion-out 160ms var(--ease-out) }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@layer components {
+  /* A light that travels along a route on the public site, once the route has been drawn. */
+  .route-light {
+    position: absolute; top: 0; left: 0; width: 9px; height: 9px; border-radius: 999px; pointer-events: none;
+    background: #fff; box-shadow: 0 0 0 4px rgb(140 228 244 / 0.4); offset-rotate: 0deg; will-change: offset-distance;
+    animation: route-light 6s linear 1.4s infinite backwards;
+  }
+  /* Steps taken on foot, on a trip drawn as time. */
+  .ribbon-foot { background: radial-gradient(circle at center, currentColor 34%, transparent 38%) 0 50% / 7px 7px repeat-x }
+}

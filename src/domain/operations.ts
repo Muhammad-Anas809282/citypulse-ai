@@ -1,3 +1,5 @@
+import { onClock } from './clock'
+import { isHeld } from './community'
 import { isLate } from './explorer'
 import { distance, type LatLng } from './geo'
 import { targetHours } from './report'
@@ -109,6 +111,13 @@ const moves: Record<ReportStatus, ReportStatus[]> = {
 }
 export const mayMove = (from: ReportStatus, to: ReportStatus) => moves[from].includes(to)
 
+/** Whether a department may take this step on this report. A report belongs to one department at a time, and a held one to none yet. */
+export function mayHandle(report: Pick<Report, 'status' | 'departmentId' | 'triage'>, departmentId: DepartmentId, { status, passedTo }: Pick<StatusEvent, 'status' | 'passedTo'>): boolean {
+  if (departmentId !== report.departmentId || isHeld(report) || !mayMove(report.status, status)) return false
+  // Going back to "under review" only ever means another department looks at it.
+  return (status === 'under_review') === Boolean(passedTo) && passedTo !== report.departmentId
+}
+
 /* ---------- Words people have to write ---------- */
 
 export const passReasons = ['Another department owns this', 'Another department has to work here first'] as const
@@ -170,12 +179,8 @@ export interface Slot {
   at: number
 }
 /** Times worth offering. "This evening" disappears once it is evening. */
-export function visitSlots(now: number): Slot[] {
-  const atHour = (hour: number, days = 0) => {
-    const d = new Date(now)
-    d.setDate(d.getDate() + days)
-    return d.setHours(hour, 0, 0, 0)
-  }
+export function visitSlots(now: number, zone?: string): Slot[] {
+  const atHour = (hour: number, days = 0) => onClock(now, { days, hour }, zone)
   const evening = atHour(18)
   return [
     { id: 'now', at: now },
@@ -187,7 +192,7 @@ export function visitSlots(now: number): Slot[] {
 
 /* ---------- When targets run out ---------- */
 
-export const targetAt = (report: Pick<Report, 'createdAt' | 'severity'>) => report.createdAt + targetHours[report.severity] * HOUR
+export const targetAt = (report: Pick<Report, 'createdAt' | 'severity'>, targets = targetHours) => report.createdAt + targets[report.severity] * HOUR
 
 export const deadlineSteps = ['late', 'four-hours', 'day', 'three-days', 'later'] as const
 export type DeadlineStep = (typeof deadlineSteps)[number]

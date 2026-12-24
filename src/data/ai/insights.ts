@@ -4,6 +4,7 @@ import { isLate } from '@/domain/explorer'
 import { distance, distanceToLine, formatDistance } from '@/domain/geo'
 import type { Insight } from '@/domain/insight'
 import type { Department, Report, Severity } from '@/domain/types'
+import { refusing } from '../refusing'
 
 export interface InsightInput {
   reports: Report[]
@@ -123,9 +124,10 @@ export interface InsightService {
 }
 
 /** Swap for a Gemini call that returns the same shape. */
-export const insightService: InsightService = {
+const simulated: InsightService = {
   read: async (input) => {
     await new Promise((resolve) => setTimeout(resolve, 900))
     return readCity(input)
   },
 }
+export const insightService: InsightService = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<InsightService>() : simulated

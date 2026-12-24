@@ -1,18 +1,18 @@
-import { admins, type AdminAction } from '@/data/platform'
 import { cityData } from '@/data/source'
 import { can, type Capability } from '@/domain/access'
 import { addEntry, type AuditEntry } from '@/domain/audit'
 import type { Zone } from '@/domain/city'
+import type { AdminAction } from '@/domain/messages'
 import type { Officer, Official } from '@/domain/operations'
 import { departmentIdFor, rulesProblem, type Appeal, type ModerationCase, type PlatformRules, type PlatformSettings, type StaffRequest } from '@/domain/platform'
 import type { CategoryId, Citizen, Department, DepartmentId, Flag, Severity } from '@/domain/types'
 import { zoneChanges } from '@/domain/zones'
 import { useCity } from './city'
 import { useCommunity } from './community'
-import { useDirectory } from './directory'
+import { adminNow, useDirectory } from './directory'
 import { useOperations } from './operations'
 import { usePlatform } from './platform'
-import { adminNow, useSession } from './session'
+import { useSession } from './session'
 import { toast } from './toast'
 
 /**
@@ -150,10 +150,18 @@ export const restoreCitizen = (citizen: Citizen): boolean =>
 export const messageCitizen = (citizen: Citizen, body: string): boolean =>
   act('people.manage', { type: 'warning', citizenId: citizen.id, body: body.trim() }, { area: 'people', action: 'Sent a message to a citizen', target: aboutCitizen(citizen), note: body.trim() }, () => () => undefined)
 
-/** Looking at someone who hides their name leaves a mark, so it is never done idly. */
-export function notePrivateView(citizen: Citizen) {
+/** Looking at someone who hides their name leaves a mark, so it is never done idly. False when it could not be written down, and then nobody may look. */
+export async function notePrivateView(citizen: Citizen): Promise<boolean> {
   const admin = adminNow()
-  if (admin) write(admin.name, { area: 'people', action: 'Opened a private profile', target: aboutCitizen(citizen) })
+  if (!admin) return false
+  try {
+    await cityData.notePrivateView(citizen.id)
+  } catch {
+    toast.error('The name stays hidden', 'We could not write this in the audit log. Check your connection and try again.')
+    return false
+  }
+  write(admin.name, { area: 'people', action: 'Opened a private profile', target: aboutCitizen(citizen) })
+  return true
 }
 
 /* ---------- Departments ---------- */
@@ -230,7 +238,7 @@ export function saveSettings(next: Partial<PlatformSettings>, change: { label: s
 /** Signing in and out belongs in the log too. Returns a function that stops watching. */
 export function watchSignIns(): () => void {
   return useSession.subscribe((now, before) => {
-    for (const [key, list] of [['adminId', admins], ['officialId', useDirectory.getState().staff]] as const) {
+    for (const [key, list] of [['adminId', useDirectory.getState().admins], ['officialId', useDirectory.getState().staff]] as const) {
       if (now[key] === before[key]) continue
       const [left, came] = [list.find((p) => p.id === before[key]), list.find((p) => p.id === now[key])]
       if (left) write(left.name, { area: 'people', action: 'Signed out', target: { kind: 'staff', id: left.staffNo, label: left.name } })

@@ -4,12 +4,11 @@ import { useState, type FormEvent, type ReactNode } from 'react'
 import { Link, Navigate, useNavigate, useSearchParams } from 'react-router'
 import { Alert, Avatar, Button, Field, Input } from '@/components/ui'
 import { isStaffNo, normaliseStaffNo, staffAuth } from '@/data/auth'
-import { admins } from '@/data/platform'
 import { ease } from '@/lib/motion'
 import { safeNext } from '@/lib/nextPath'
-import { useDirectory, useOfficial } from '@/store/directory'
+import { useAdminPerson, useDirectory, useOfficial } from '@/store/directory'
 import { usePlatform } from '@/store/platform'
-import { useAdminPerson, useSession } from '@/store/session'
+import { useSession } from '@/store/session'
 import { AuthLayout } from './AuthLayout'
 
 function StepForm({ title, description, onSubmit, onBack, children }: { title: string; description: ReactNode; onSubmit: () => void; onBack?: () => void; children: ReactNode }) {
@@ -23,6 +22,7 @@ function StepForm({ title, description, onSubmit, onBack, children }: { title: s
   )
 }
 
+const unreachable = 'We could not reach the platform. Check your connection, then try again.'
 const home = { official: '/department/overview', admin: '/admin/overview' }
 /** Where to go after signing in: the page that was asked for, unless it belongs to the other kind of desk. */
 const landing = (next: string | null, role: keyof typeof home) => {
@@ -39,7 +39,7 @@ export default function StaffSignIn() {
   const official = useOfficial()
   const admin = useAdminPerson()
   const staffHours = usePlatform((s) => s.settings.staffHours)
-  const { officials, departments } = useDirectory()
+  const { officials, departments, admins } = useDirectory()
   const [step, setStep] = useState<'number' | 'code'>('number')
   const [staffNo, setStaffNo] = useState('')
   const [code, setCode] = useState('')
@@ -61,8 +61,9 @@ export default function StaffSignIn() {
   const sendCode = async () => {
     if (!isStaffNo(staffNo)) return setError('Enter the number on your staff card, such as KWSC-1042.')
     setBusy(true)
-    const result = await staffAuth.requestCode(staffNo)
+    const result = await staffAuth.requestCode(staffNo).catch(() => null)
     setBusy(false)
+    if (!result) return setError(unreachable)
     if (!result.ok) return setError(result.revoked ? 'Access for this staff number was taken away. Speak to your administrator.' : 'We do not know that staff number. You can ask for access below.')
     setSent({ demoCode: result.demoCode, to: result.sentTo })
     setCode('')
@@ -72,8 +73,9 @@ export default function StaffSignIn() {
   const checkCode = async () => {
     if (!/^\d{6}$/.test(code.trim())) return setError('Enter all 6 digits.')
     setBusy(true)
-    const result = await staffAuth.verifyCode(staffNo, code)
+    const result = await staffAuth.verifyCode(staffNo, code).catch(() => null)
     setBusy(false)
+    if (!result) return setError(unreachable)
     if (result.ok) return 'adminId' in result ? enterAdmin(result.adminId) : enter(result.officialId)
     setError(result.left ? `That code does not match. ${result.left} ${result.left === 1 ? 'try' : 'tries'} left.` : 'That code no longer works. Send a new one.')
   }

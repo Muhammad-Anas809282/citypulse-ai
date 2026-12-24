@@ -1,6 +1,6 @@
 import { sealAll, type AuditEntry } from '@/domain/audit'
 import type { Zone } from '@/domain/city'
-import type { Officer, Official } from '@/domain/operations'
+import type { Official } from '@/domain/operations'
 import { defaultRules, defaultSettings, type Admin, type Appeal, type PlatformRules, type PlatformSettings, type RosterLine, type StaffRequest } from '@/domain/platform'
 import type { CategoryId, Department, DepartmentId, Flag } from '@/domain/types'
 import { officials } from './staff'
@@ -94,37 +94,3 @@ export const seedPlatform = (now: number): PlatformSnapshot => ({
   staff: [], revoked: [], departments: [], owners: {}, zones: null, rules: defaultRules, settings: defaultSettings,
   audit: sealAll(dated<AuditEntry>(now, auditSeeds)),
 })
-
-/** What an administrator can ask the server to do. One door, so every change is written to the log. */
-export type AdminAction =
-  | { type: 'report'; reportId: string; authorId: string; title: string; outcome: 'passed' | 'refused' | 'kept'; note?: string }
-  | { type: 'comment'; commentId: string; authorId: string; reportId: string; title: string; kept: boolean; note?: string }
-  | { type: 'appeal'; appeal: Appeal; title: string }
-  | { type: 'staff'; request: StaffRequest; official?: Official }
-  | { type: 'access'; officialId: string; allowed: boolean }
-  | { type: 'suspension'; citizenId: string; until: number | null; reason: string }
-  | { type: 'restore'; citizenId: string }
-  | { type: 'warning'; citizenId: string; body: string }
-  | { type: 'department'; department: Department; owns: CategoryId[] }
-  | { type: 'officer'; officer: Officer }
-  | { type: 'rules'; rules: PlatformRules }
-  | { type: 'zones'; zones: Zone[] }
-  | { type: 'settings'; settings: PlatformSettings }
-
-const day = (at: number) => new Date(at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
-
-/** What the server tells the person an administrator's decision is about. */
-export function messageFor(action: AdminAction): { recipientId: string; title: string; body: string; reportId?: string } | null {
-  switch (action.type) {
-    case 'report': return action.outcome === 'kept' ? null : {
-      recipientId: action.authorId, reportId: action.reportId,
-      title: action.outcome === 'passed' ? 'A moderator passed your report on' : 'A moderator did not accept your report', body: `${action.title}. ${action.note ?? ''}`.trim(),
-    }
-    case 'comment': return action.kept ? null : { recipientId: action.authorId, reportId: action.reportId, title: 'A moderator removed your comment', body: `On “${action.title}”. ${action.note ?? ''}`.trim() }
-    case 'appeal': return { recipientId: action.appeal.citizenId, reportId: action.appeal.reportId, title: action.appeal.decision?.reopened ? 'Your report is open again' : 'We looked again, and the decision stands', body: `${action.title}. ${action.appeal.decision?.note ?? ''}`.trim() }
-    case 'suspension': return { recipientId: action.citizenId, title: action.until ? `Your account is paused until ${day(action.until)}` : 'Your account is paused', body: `${action.reason} You can still read everything.` }
-    case 'restore': return { recipientId: action.citizenId, title: 'Your account is active again', body: 'Welcome back. You can report, comment and confirm as before.' }
-    case 'warning': return { recipientId: action.citizenId, title: 'A message from the moderators', body: action.body }
-    default: return null
-  }
-}

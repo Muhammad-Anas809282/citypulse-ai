@@ -1,21 +1,23 @@
-import type { CitySignal, District, Zone } from '@/domain/city'
+import type { CitySignal, District, RoadSignal, Zone } from '@/domain/city'
 import type { Commute, Journey } from '@/domain/commute'
 import type { ModelRun } from '@/domain/intelligence'
 import type { Officer, Official, WorkOrder } from '@/domain/operations'
 import { isHeld } from '@/domain/community'
-import type { Appeal, StaffRequest } from '@/domain/platform'
+import { messageFor, reminderMessage, stepMessages, updateMessage, type AdminAction, type Message } from '@/domain/messages'
+import type { Admin, Appeal, RosterLine, StaffRequest } from '@/domain/platform'
 import type { JobRecord } from '@/domain/performance'
 import type { PulseDay } from '@/domain/pulse'
 import { disputeReasons } from '@/domain/report'
 import type { NewReport } from '@/domain/reporting'
-import type { Category, Comment, CommunityEvent, CommunitySnapshot, Department, Flag, Persona, Report, ReportStatus, Role, StatusEvent } from '@/domain/types'
+import type { AppNotification, Category, Citizen, Comment, CommunityEvent, CommunitySnapshot, Department, DepartmentId, Flag, Persona, Report, ReportStatus, Role, StatusEvent } from '@/domain/types'
 import { readComment } from './ai/moderation'
 import { seedCommunity, simulatedCitizens, simulatedNeighbours, simulatedOfficial, simulatedReplies } from './community'
 import type { TravelSnapshot } from './commutes'
 import { areas, categories, departments, personas, sampleReports, type SampleReport } from './karachi'
 import { simulatedEvent } from './lifecycle'
 import type { OperationsSnapshot } from './operations'
-import { messageFor, type AdminAction, type PlatformSnapshot } from './platform'
+import { admins, type PlatformSnapshot } from './platform'
+import { refusing } from './refusing'
 import { officials } from './staff'
 
 export type EngagementAction = 'confirm' | 'save' | 'follow' | 'helpful'
@@ -27,9 +29,13 @@ export interface CitySnapshot {
   pulseHistory: PulseDay[]
 }
 
+/** The parts of a profile that its owner may change. */
+export type ProfileChanges = Partial<Pick<Citizen, 'name' | 'bio' | 'homeArea' | 'followedAreas' | 'interests' | 'hideName' | 'alerts' | 'onboarded'>>
+
 /**
- * The only door between UI and data. The mock below answers from memory. A REST or
+ * The door between the screens and the city's data. The mock below answers from memory. A REST or
  * Socket.IO implementation can satisfy the same interface and be swapped in at `cityData`.
+ * Signing in, files, AI and routes have doors of their own: `auth`, `mediaStore`, `ai` (`triage`, `insights`, `routeAnalyst` and `readings`) and `routing/service`.
  */
 export interface CityDataSource {
   listDepartments(): Promise<Department[]>
@@ -38,6 +44,10 @@ export interface CityDataSource {
   listSampleReports(): Promise<SampleReport[]>
   getPersona(role: Role): Promise<Persona>
   listOfficials(): Promise<Official[]>
+  /** Administrators. A server names them only to staff. */
+  listAdmins(): Promise<Admin[]>
+  /** The staff lists that departments send in. Only for whoever checks requests. */
+  listRoster(): Promise<RosterLine[]>
 
   loadCommunity(): Promise<CommunitySnapshot>
   /** Districts, department zones and readings for the city map. */
@@ -49,9 +59,14 @@ export interface CityDataSource {
   addJourney(journey: Journey): Promise<void>
   /** Forgets every past journey of one citizen. */
   clearJourneys(citizenId: string): Promise<void>
+  /** The server gives the account its id, and may already have something to say to it. */
+  createCitizen(citizen: Omit<Citizen, 'id'>): Promise<{ citizen: Citizen; notifications: AppNotification[] }>
+  saveProfile(citizenId: string, changes: ProfileChanges): Promise<void>
+  markRead(notificationIds: string[], read: boolean): Promise<void>
   setEngagement(accountId: string, action: EngagementAction, targetId: string, on: boolean): Promise<void>
   addComment(comment: Comment, report: Report): Promise<void>
   removeComment(commentId: string): Promise<void>
+  restoreComment(commentId: string): Promise<void>
   followReport(accountId: string, report: Report): Promise<void>
   /** The server gives the report its number. */
   submitReport(report: NewReport): Promise<Report>
@@ -72,6 +87,11 @@ export interface CityDataSource {
   remindAuthor(report: Report): Promise<void>
   saveOrder(order: WorkOrder): Promise<void>
   saveOfficer(officer: Officer): Promise<void>
+  /** Tells drivers that work blocks a road, or changes what they were told. */
+  saveRoadNotice(notice: RoadSignal): Promise<void>
+  removeRoadNotice(noticeId: string): Promise<void>
+  /** The desk has looked at its alerts. */
+  markDeskSeen(departmentId: DepartmentId, at: number): Promise<void>
 
   /** Rules, settings, and everything waiting for an administrator. */
   loadPlatform(): Promise<PlatformSnapshot>
@@ -79,6 +99,8 @@ export interface CityDataSource {
   loadModelRuns(): Promise<ModelRun[]>
   /** An administrator's decision. The server checks it, logs it, and tells the person it is about. */
   decide(action: AdminAction): Promise<void>
+  /** An administrator is about to see a name that its owner hides. The server writes it down first. */
+  notePrivateView(citizenId: string): Promise<void>
   /** A citizen asks a moderator to look. */
   sendFlag(flag: Flag): Promise<void>
   sendAppeal(appeal: Appeal): Promise<void>
@@ -119,26 +141,17 @@ function createMockCityData(): CityDataSource {
   const statusOf = (report: Report) => latest.get(report.id) ?? report.status
 
   const nameOf = (id: string | undefined) => departments.find((d) => d.id === id)?.shortName ?? 'The department'
-  /** What the author hears, then what a follower hears. */
-  const headline: Partial<Record<ReportStatus, (department: string) => [string, string]>> = {
-    assigned: (d) => [`${d} accepted your report`, `${d} accepted a report you follow`],
-    in_progress: (d) => [`${d} has started work on your report`, 'A report you follow is in progress'],
-    resolved: (d) => [`${d} says your report is fixed`, `${d} says a report you follow is fixed`],
-    rejected: (d) => [`${d} did not accept your report`, 'A report you follow was not accepted'],
-  }
   let told = 0
-  const notify = (recipientId: string, kind: 'status' | 'official' | 'account', title: string, body: string, report: Pick<Report, 'id'> | null, at: number) =>
+  const notify = (recipientId: string, kind: 'status' | 'official' | 'account', { title, body }: Message, report: Pick<Report, 'id'> | null, at: number) =>
     emit({ type: 'notification', notification: { id: `${kind}-${at}-${++told}`, recipientId, kind, title, body, reportId: report?.id, createdAt: at, read: false } })
   /** Tells everyone concerned about a step a department has taken. */
-  const announce = (report: Report, { status, note, passedTo, at }: StatusEvent, followerIds: string[]) => {
-    // Work that a citizen sent back is not accepted twice. It starts again.
-    const again = status === 'assigned' && report.history.at(-1)?.by === 'citizen'
-    const [mine, followed] = again ? [`${nameOf(report.departmentId)} is sending a crew back`, `${nameOf(report.departmentId)} is trying again on a report you follow`] : passedTo ? [`Your report is now with ${nameOf(passedTo)}`, `${nameOf(passedTo)} now has a report you follow`] : (headline[status]?.(nameOf(report.departmentId)) ?? [])
-    if (!mine || !followed) return
+  const announce = (report: Report, event: StatusEvent, followerIds: string[]) => {
+    const { note, at } = event
+    const words = stepMessages(report, event, nameOf)
+    if (!words) return
     if (note) emit({ type: 'comment', comment: { id: `update-${at}`, reportId: report.id, authorId: report.departmentId, official: true, body: note, createdAt: at, helpfulCount: 0 } })
-    const words = `${report.title}. ${note ?? ''}`.trim()
-    notify(report.authorId, 'status', mine, status === 'resolved' ? `${report.title}. Do you agree?` : words, report, at)
-    for (const id of followerIds) if (id !== report.authorId) notify(id, 'status', followed, words, report, at)
+    notify(report.authorId, 'status', words.author, report, at)
+    for (const id of followerIds) if (id !== report.authorId) notify(id, 'status', words.follower, report, at)
   }
 
   /** The AI check, a moment after a report arrives. If it was not sure, nothing moves until a moderator has read it. */
@@ -175,6 +188,8 @@ function createMockCityData(): CityDataSource {
     listSampleReports: async () => sampleReports,
     getPersona: async (role) => personas[role],
     listOfficials: async () => officials,
+    listAdmins: async () => admins,
+    listRoster: async () => (await import('./platform')).roster,
 
     loadCommunity: async () => {
       await pause(450)
@@ -195,8 +210,19 @@ function createMockCityData(): CityDataSource {
     removeCommute: () => pause(120),
     addJourney: () => pause(120),
     clearJourneys: () => pause(120),
+    createCitizen: async (made) => {
+      const citizen = { ...made, id: crypto.randomUUID() }
+      const welcome: AppNotification = {
+        id: crypto.randomUUID(), recipientId: citizen.id, kind: 'milestone', title: 'Welcome to CityPulse AI',
+        body: 'Confirm a report near you. Every confirmation moves it up the department’s list.', createdAt: Date.now(), read: false,
+      }
+      return { citizen, notifications: [welcome] }
+    },
+    saveProfile: () => pause(120),
+    markRead: () => pause(120),
     setEngagement: () => pause(120),
     removeComment: () => pause(120),
+    restoreComment: () => pause(120),
 
     addComment: async (comment, report) => {
       await pause(200)
@@ -268,12 +294,12 @@ function createMockCityData(): CityDataSource {
     },
     postUpdate: async (comment, report, followerIds) => {
       await pause(200)
-      for (const id of new Set([report.authorId, ...followerIds])) notify(id, 'official', `${nameOf(report.departmentId)} posted an update`, `${report.title}. ${comment.body}`, report, comment.createdAt)
+      for (const id of new Set([report.authorId, ...followerIds])) notify(id, 'official', updateMessage(report, comment.body, nameOf), report, comment.createdAt)
     },
     remindAuthor: async (report) => {
       await pause(200)
       latest.set(report.id, report.status)
-      notify(report.authorId, 'status', `${nameOf(report.departmentId)} is waiting for your answer`, `${report.title}. Is it fixed?`, report, Date.now())
+      notify(report.authorId, 'status', reminderMessage(report, nameOf), report, Date.now())
       answerFor(report, 6000)
     },
     saveOrder: async (order) => {
@@ -281,14 +307,18 @@ function createMockCityData(): CityDataSource {
       await pause(120)
     },
     saveOfficer: () => pause(120),
+    saveRoadNotice: () => pause(120),
+    removeRoadNotice: () => pause(120),
+    markDeskSeen: () => pause(120),
 
     loadPlatform: async () => (await import('./platform')).seedPlatform(Date.now()),
     loadModelRuns: async () => (await import('./modelRuns')).seedModelRuns(Date.now()),
     decide: async (action) => {
       await pause(200)
       const message = messageFor(action)
-      if (message) notify(message.recipientId, message.reportId ? 'status' : 'account', message.title, message.body, message.reportId ? { id: message.reportId } : null, Date.now())
+      if (message) notify(message.recipientId, message.reportId ? 'status' : 'account', message, message.reportId ? { id: message.reportId } : null, Date.now())
     },
+    notePrivateView: async () => undefined,
     sendFlag: () => pause(150),
     sendAppeal: () => pause(150),
     askForAccess: () => pause(400),
@@ -300,4 +330,5 @@ function createMockCityData(): CityDataSource {
   }
 }
 
-export const cityData: CityDataSource = createMockCityData()
+/** A live build has no server to ask yet, so it refuses. It never falls back to invented data. */
+export const cityData: CityDataSource = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<CityDataSource>({ resumeReview: () => undefined, subscribe: () => () => undefined }) : createMockCityData()

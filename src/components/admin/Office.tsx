@@ -10,10 +10,9 @@ import type { Category, Citizen, Department, Report } from '@/domain/types'
 import { useNow } from '@/lib/time'
 import { useCity } from '@/store/city'
 import { useCommunity } from '@/store/community'
-import { useDirectory } from '@/store/directory'
+import { useAdminPerson, useDirectory } from '@/store/directory'
 import { useOperations } from '@/store/operations'
 import { usePlatform } from '@/store/platform'
-import { useAdminPerson } from '@/store/session'
 import { Button, Card, EmptyState, Skeleton } from '../ui'
 
 /** Everything an administrator's screens share: the whole city, not one department. */

@@ -10,13 +10,14 @@ import { Reveal } from '@/components/motion/Reveal'
 import { PageHeader } from '@/components/PageHeader'
 import { Alert, Button, Card, CardHeader, DemoTag, Dialog, Field, severityIcon, Slider, Tabs, Textarea } from '@/components/ui'
 import { modeText } from '@/config/travel'
-import { readRisk } from '@/data/ai/risk'
+import { askRisks } from '@/data/ai/readings/risks'
 import { travelModes } from '@/domain/commute'
 import { defaultRules, pointsTotal, previewRules, rulesProblem, WADE_RANGE, type PlatformRules } from '@/domain/platform'
-import type { FactorId } from '@/domain/priority'
+import { noReading, type FactorId } from '@/domain/priority'
 import { hoursAsText, severityMeta, severityOrder } from '@/domain/report'
 import type { Report } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { useReading } from '@/lib/useReading'
 import { saveRules } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
@@ -41,13 +42,14 @@ function changesBetween(a: PlatformRules, b: PlatformRules) {
 
 function Preview({ draft, saved }: { draft: PlatformRules; saved: PlatformRules }) {
   const { published, signals, departments, now } = useOffice()
-  const risks = useMemo(() => new Map(published.map((r) => [r.id, readRisk(r, signals)])), [published, signals])
-  const view = useMemo(() => previewRules(published, (r: Report) => risks.get(r.id)!, saved, draft, now), [published, risks, saved, draft, now])
+  const { value: risks, status, retry } = useReading(() => askRisks(published, signals), [published, signals])
+  const view = useMemo(() => previewRules(published, (r: Report) => risks?.get(r.id) ?? noReading, saved, draft, now), [published, risks, saved, draft, now])
   const late = view.lateAfter - view.lateBefore
   return (
     <Card>
       <CardHeader level={2} title="What it would change" description="The most urgent open reports in the city, with these rules" className="mb-2" />
       <p className="rounded-md bg-sunken px-3.5 py-2.5 text-body">{late === 0 ? `${plural(view.lateAfter, 'report is', 'reports are')} past target, as now.` : <><strong className="tabular">{view.lateAfter}</strong> {view.lateAfter === 1 ? 'report' : 'reports'} would be past target, {Math.abs(late)} {late > 0 ? 'more' : 'fewer'} than now.</>}</p>
+      {status === 'error' && <div className="mt-3"><Alert tone="warning" title="The AI did not answer" action={<Button size="sm" variant="secondary" onClick={retry}>Try again</Button>}>These scores leave out what it reads and forecasts.</Alert></div>}
       <ol className="mt-2 divide-y divide-line">
         {view.rows.slice(0, 10).map((r, i) => {
           const Icon = r.moved > 0 ? ArrowUp : r.moved < 0 ? ArrowDown : Minus

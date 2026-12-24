@@ -53,7 +53,7 @@ play the demo once.
 | `src/lib/motion.ts`, `src/lib/snap.ts` | The curves and times everything moves with, and where a sheet comes to rest |
 | `src/config/public.ts` | Addresses and sections of the public site |
 | `src/domain` | Types, access rules, severity and status meaning, feed, comment, search and reporting rules, plus the map's own: `city` (readings, zones), `explorer` (filters, view, groups), `pulse` (the score), and the journeys': `network` (roads, shortest way), `conditions` (what floods and queues cost), `routing`, `transit` (buses), `commute`, and the departments': `operations` (stages, who may do what, officers), `priority` (the score), `performance` (every figure), and the platform's: `platform` (rules, settings, moderation, appeals, access), `zones` (boundaries), `audit` (the sealed log), `intelligence` (how good the AI is, clusters, district risk), and the public site's: `ripple` (how a pulse spreads along the roads), `showcase` (its figures). No React |
-| `src/data/source.ts` | `CityDataSource`, the interface a real API will implement, with live events shaped like Socket.IO messages |
+| `src/data/source.ts` | `CityDataSource`, the interface a real API will implement, with live events shaped like Socket.IO messages. Signing in, files, AI and routes have doors of their own. `tests/doors.test.ts` lists them all, and fails when a screen goes round one |
 | `src/data/ai` | The simulated AI: its vocabulary, `triageService`, `insightService`, `routeAnalyst`, the portal's `risk`, `evidence` and `performance` readers, and administration's `forecast` and `moderation`, the pieces Gemini replaces |
 | `src/data/routing` | `routeService`, the door to route planning. It runs in a web worker, so the map stays smooth. Also the road network and the demo bus lines |
 | `src/styles/fonts.css`, `src/assets/fonts` | Made by `scripts/build-fonts.py`: only the letters, width and weights in use |
@@ -146,6 +146,14 @@ Sign in at `/staff/sign-in` as Sana Baloch, or switch role in the sidebar. The o
 - **Audit log.** "Try to change one" edits a copy and shows where the seal breaks.
 
 Settings, then "Reset demo data", puts everything back and keeps you signed in.
+
+## Demo and live builds
+
+`VITE_DATA_MODE` chooses, when the app is built. Without it you get the demo, which needs no server. With `live`, every door refuses until there
+is a server, so each screen says that it could not load. It never falls back to invented data. The plan for the server is `docs/backend-plan.md`.
+
+An AI answer beside someone's work is asked for with `useReading` (`src/lib/useReading.ts`) from `src/data/ai/readings`. The simulated one answers
+in the same frame. A real one may take its time, or fail, and the screen says so.
 
 ## Adding a finished screen
 

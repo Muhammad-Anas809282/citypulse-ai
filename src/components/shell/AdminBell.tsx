@@ -1,7 +1,7 @@
 import { BadgeCheck, Bell, Scale, ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
-import { useAdminPerson } from '@/store/session'
+import { useAdminPerson } from '@/store/directory'
 import { appealPath, casePath, requestPath } from '../admin/paths'
 import { useWaiting } from '../admin/useWaiting'
 import { TimeAgo } from '../community/parts'

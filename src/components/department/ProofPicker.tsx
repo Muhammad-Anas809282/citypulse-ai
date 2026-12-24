@@ -1,17 +1,18 @@
 import { Camera, CircleAlert, CircleCheck, ImagePlus, Moon, ScanEye, TriangleAlert, UserRoundSearch, WandSparkles, X } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useRef, useState, type DragEvent } from 'react'
-import { readEvidence, type EvidenceReading } from '@/data/ai/evidence'
+import { askEvidence, type EvidenceReading } from '@/data/ai/readings/evidence'
 import { afterPhoto } from '@/data/lifecycle'
 import { mediaStorage } from '@/data/mediaStore'
 import { PROOF_MAX } from '@/domain/operations'
 import type { MediaAsset, Report } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { ease } from '@/lib/motion'
+import { useReading } from '@/lib/useReading'
 import { BeforeAfter } from '../media/BeforeAfter'
 import { isUpload, MediaImage } from '../media/MediaImage'
 import { useFiles } from '../report/useAddFiles'
-import { AiTag, Button, IconButton } from '../ui'
+import { AiTag, Button, IconButton, Skeleton } from '../ui'
 
 /** Files that were added and then not used must not stay behind in this browser. */
 export const forgetFiles = (media: MediaAsset[]) => void mediaStorage.remove(media.filter(isUpload).map((m) => m.fileKey)).catch(() => undefined)
@@ -19,13 +20,19 @@ export const forgetFiles = (media: MediaAsset[]) => void mediaStorage.remove(med
 const verdictLook: Record<EvidenceReading['verdict'], typeof CircleCheck> = { match: CircleCheck, doubt: TriangleAlert, person: UserRoundSearch }
 
 function Reading({ report, proof }: { report: Report; proof: MediaAsset[] }) {
-  const reading = readEvidence(report, proof)
+  const { status, value: reading, retry } = useReading(() => askEvidence(report, proof), [report, proof])
   const quality = proof.filter(isUpload).flatMap((m) => m.quality ?? [])
   const tips = [
     ...(quality.some((q) => q.dark) ? [{ icon: Moon, text: 'One photo looks dark. Take it again with a light, or by day.' }] : []),
     ...(quality.some((q) => q.blurry) ? [{ icon: ScanEye, text: 'One photo looks blurred. A steady one will be believed sooner.' }] : []),
   ]
-  if (!reading) return null
+  if (!proof.length || (status === 'ready' && !reading)) return null
+  // An older answer was about other photos, so it is never shown while the next one is on its way.
+  if (status !== 'ready' || !reading) {
+    return status === 'error'
+      ? <div className="mt-3 flex flex-wrap items-center gap-3 text-body text-ink-2"><p className="min-w-48 flex-1">The AI check did not arrive. You can carry on without it: the citizen will compare the photos.</p><Button size="sm" variant="secondary" onClick={retry}>Try again</Button></div>
+      : <div role="status" aria-label="The AI is looking at the photo" className="mt-3"><Skeleton className="h-20 rounded-md" /></div>
+  }
   const Icon = verdictLook[reading.verdict]
   return (
     <div className="mt-3 grid gap-2">

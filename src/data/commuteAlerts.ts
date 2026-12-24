@@ -1,7 +1,6 @@
 import { modeText } from '@/config/travel'
-import { alertReason, formatMinutes, type AlertReason, type Commute, type CommuteCheck } from '@/domain/commute'
+import { alertReason, formatMinutes, shortPlace, type AlertReason, type Commute, type CommuteCheck } from '@/domain/commute'
 import type { AppNotification } from '@/domain/types'
-import { shortPlace } from './ai/routeAnalyst'
 
 /** What a commute alert says. A server would send these; the mock writes them in the browser. */
 

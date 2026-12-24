@@ -1,5 +1,5 @@
 import { timeOn, type Conditions } from './conditions'
-import { modeRules, type RouteOption, type Step, type Stretch, type Trip } from './commute'
+import { type RouteOption, type Step, type Stretch, type Trip } from './commute'
 import { distance, type LatLng } from './geo'
 import { roadOf, type Network, type Piece } from './network'
 import { describeWay, rankRoutes, search, type RouteBody } from './routing'
@@ -78,7 +78,7 @@ function rideMinutes(network: Network, now: Conditions, ride: Ride, usual = fals
       }
       total += ride.line.ownLane ? (network.roads[road]!.km / OWN_LANE_KMH) * 60 * share + t.water * 0.5 * share : (t.usual + t.jam + t.water + t.rough) * share + t.reports
       const flood = now.flood[road]
-      if (flood && now.depth[road]! >= modeRules.bus.wadeCm && !held.has(flood.id)) {
+      if (flood && now.depth[road]! >= now.rules.bus.wadeCm && !held.has(flood.id)) {
         held.add(flood.id)
         total += HELD
       }

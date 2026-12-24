@@ -152,7 +152,12 @@ export const useOperations = create<OperationsState>()(
           put(onShift)
           commit(() => put(!onShift), cityData.saveOfficer({ ...officer, onShift }))
         },
-        markSeen: (departmentId) => set((s) => ({ seen: { ...s.seen, [departmentId]: Date.now() } })),
+        markSeen: (departmentId) => {
+          const at = Date.now()
+          set((s) => ({ seen: { ...s.seen, [departmentId]: at } }))
+          // Losing this only shows an old alert as new again, which is not worth a message.
+          cityData.markDeskSeen(departmentId, at).catch(() => undefined)
+        },
 
         receive: (event) => {
           if (event.type === 'field') {

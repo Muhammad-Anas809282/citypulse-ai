@@ -2,12 +2,13 @@ import { ArrowRight, Building2, Languages, PenLine, TriangleAlert, UserRoundSear
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { readReport } from '@/data/ai/triage'
+import { askDraft } from '@/data/ai/readings/draft'
 import { samples } from '@/data/samples'
 import { BODY_MAX, BODY_MIN, type Triage } from '@/domain/reporting'
 import { can } from '@/domain/access'
 import { cn } from '@/lib/cn'
 import { ease } from '@/lib/motion'
+import { useReading as useAnswer } from '@/lib/useReading'
 import { useDirectory } from '@/store/directory'
 import { draftStarted, useDraft } from '@/store/draft'
 import { useSession } from '@/store/session'
@@ -24,14 +25,16 @@ const PAUSE = 450
 /** Reads as someone types, once they stop for a moment. */
 function useReading(body: string) {
   const categories = useDirectory((s) => s.categories)
-  const [read, setRead] = useState<{ body: string; triage: Triage } | null>(null)
+  const [asked, setAsked] = useState<string | null>(null)
   const short = body.trim().length < BODY_MIN
   useEffect(() => {
     if (short || !categories.length) return
-    const timer = setTimeout(() => setRead({ body, triage: readReport({ draft: { media: [], body, area: null, place: '', position: null }, categories, reports: [] }) }), PAUSE)
+    const timer = setTimeout(() => setAsked(body), PAUSE)
     return () => clearTimeout(timer)
   }, [body, short, categories])
-  return { triage: short ? null : (read?.triage ?? null), reading: !short && read?.body !== body }
+  const answer = useAnswer(() => (asked === null ? null : askDraft({ media: [], body: asked, area: null, place: '', position: null }, categories)), [asked, categories])
+  const failed = !short && asked === body && answer.status === 'error'
+  return { triage: short || failed ? null : (answer.value ?? null), reading: !short && !failed && (asked !== body || answer.status === 'reading'), failed, retry: answer.retry }
 }
 
 function Verdict({ triage }: { triage: Triage }) {
@@ -66,7 +69,7 @@ function Verdict({ triage }: { triage: Triage }) {
 /** The simulated AI of the reporting wizard, on its own. Nothing typed here is sent or kept. */
 export function TryTheAi() {
   const [body, setBody] = useState(examples[0]!.body)
-  const { triage, reading } = useReading(body)
+  const { triage, reading, failed, retry } = useReading(body)
   const navigate = useNavigate()
   const box = useRef<HTMLTextAreaElement>(null)
   const { role, setRole } = useSession()
@@ -101,6 +104,8 @@ export function TryTheAi() {
               <motion.div key={body} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} transition={{ duration: 0.35, ease: ease.out }}><Verdict triage={triage} /></motion.div>
             ) : reading ? (
               <motion.div key="reading" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0, transition: { duration: 0.1 } }} className="grid gap-3"><span className="sr-only">Reading</span><Skeleton className="h-12" /><Skeleton className="mt-3 h-5 w-3/4" /><Skeleton className="h-5 w-1/2" /><Skeleton className="h-5 w-2/3" /></motion.div>
+            ) : failed ? (
+              <div key="failed"><p className="text-body text-ink-2">The AI did not answer.</p><Button size="sm" variant="secondary" className="mt-2" onClick={retry}>Try again</Button></div>
             ) : (
               <p key="short" className="text-body text-ink-2">Write a little more, and it will say what it understood.</p>
             )}

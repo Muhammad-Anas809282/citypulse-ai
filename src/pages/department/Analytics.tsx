@@ -7,10 +7,11 @@ import { plural } from '@/components/department/words'
 import { Reveal } from '@/components/motion/Reveal'
 import { PageHeader } from '@/components/PageHeader'
 import { AiTag, Avatar, Button, Card, CardHeader, DemoTag, Segmented, Select, Skeleton, Table } from '@/components/ui'
-import { readPerformance } from '@/data/ai/performance'
+import { askFindings } from '@/data/ai/readings/findings'
 import { figuresOf, groupFigures, hoursText, returnReasons, shareText, spanOf, steps, toCsv, type Figures } from '@/domain/performance'
 import { disputeReasons, severityMeta, severityOrder } from '@/domain/report'
 import { cn } from '@/lib/cn'
+import { useReading } from '@/lib/useReading'
 import { useDirectory } from '@/store/directory'
 import { toast } from '@/store/toast'
 
@@ -46,9 +47,9 @@ function Screen() {
       problems: groupFigures(records, own.map((c) => c.id), (r) => r.category, span),
       officers: groupFigures(records, officers.map((o) => o.id), (r) => r.officerId, span).filter((o) => o.fixed).sort((a, b) => b.fixed - a.fixed),
       reasons: returnReasons(records, span, disputeReasons),
-      findings: readPerformance(records, span, before, zone === ANY ? zones : []),
     }
   }, [all, zone, now, days, range, count, categories, officers, zones])
+  const findings = useReading(() => askFindings(zone === ANY ? all : all.filter((r) => r.zoneId === zone), spanOf(now, days), spanOf(now, days, 1), zone === ANY ? zones : []), [all, zone, now, days, zones])
 
   const { now: f, before: b } = data
   const zoneName = (id: string) => zones.find((z) => z.id === id)?.name ?? id
@@ -88,11 +89,12 @@ function Screen() {
         <Metric label="Citizens who agreed" value={shareText(f.agreed)} change={points(f.agreed, b?.agreed ?? null)} better={(f.agreed ?? 0) > (b?.agreed ?? 0)} note={against} />
       </Reveal>
 
-      {data.findings.length > 0 && (
+      {(findings.status === 'error' || Boolean(findings.value?.length)) && (
         <Reveal from="below" className="mt-5">
           <section aria-labelledby="findings" className="rounded-lg bg-ai-soft p-5">
             <div className="flex flex-wrap items-center justify-between gap-2"><h2 id="findings" className="text-h3">What stands out</h2><AiTag>Simulated AI reading</AiTag></div>
-            <ul className="mt-3 grid gap-x-8 gap-y-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">{data.findings.map((x) => <li key={x.id}><p className="flex gap-2 text-body leading-snug font-semibold"><Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-ai-ink" />{x.title}</p><p className="mt-1 text-small text-ink-2">{x.body}</p></li>)}</ul>
+            {findings.status === 'error' && <div className="mt-2 flex flex-wrap items-center gap-3"><p className="text-body text-ink-2">{findings.value?.length ? 'The newest reading did not arrive. This is the one before.' : 'The reading did not arrive. The figures below are complete without it.'}</p><Button size="sm" variant="secondary" onClick={findings.retry}>Try again</Button></div>}
+            <ul className="mt-3 grid gap-x-8 gap-y-4 md:grid-cols-[repeat(auto-fit,minmax(16rem,1fr))]">{(findings.value ?? []).map((x) => <li key={x.id}><p className="flex gap-2 text-body leading-snug font-semibold"><Sparkles size={16} aria-hidden className="mt-0.5 shrink-0 text-ai-ink" />{x.title}</p><p className="mt-1 text-small text-ink-2">{x.body}</p></li>)}</ul>
           </section>
         </Reveal>
       )}

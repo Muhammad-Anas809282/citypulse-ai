@@ -1,8 +1,8 @@
 import { modeText } from '@/config/travel'
-import { betterTime, delayOf, formatMinutes, modeRules, travelModes, worryOf, type RouteHazard, type RouteOption, type RouteReading, type RouteTip, type TripPlan } from '@/domain/commute'
+import { betterTime, delayOf, formatMinutes, modeRules, shortPlace, travelModes, worryOf, type RouteHazard, type RouteOption, type RouteReading, type RouteTip, type TripPlan } from '@/domain/commute'
+import { refusing } from '../refusing'
 
 /** "Nagan Chowrangi", not "Nagan Chowrangi and the flyover ramp" or "Korangi Road, both sides". */
-export const shortPlace = (title: string) => title.split(/,| and the /)[0]!
 const via = (r: RouteOption) => r.via[0] ?? 'the short way'
 const worst = (hazards: RouteHazard[]) => [...hazards].sort((a, b) => Number(b.blocks) - Number(a.blocks) || b.adds - a.adds)[0]
 /** Water worth slowing down for, in the order someone meets it. */
@@ -106,9 +106,10 @@ export interface RouteAnalyst {
 }
 
 /** Swap for a Gemini call that returns the same shape. */
-export const routeAnalyst: RouteAnalyst = {
+const simulated: RouteAnalyst = {
   read: async (plan) => {
     await new Promise((resolve) => setTimeout(resolve, 700))
     return readRoute(plan)
   },
 }
+export const routeAnalyst: RouteAnalyst = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<RouteAnalyst>() : simulated

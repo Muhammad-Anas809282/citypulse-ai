@@ -14,6 +14,7 @@ import { useSession } from '@/store/session'
 import { AuthLayout } from './AuthLayout'
 
 type Step = 'phone' | 'code' | 'name'
+const unreachable = 'We could not reach the platform. Check your connection, then try again.'
 
 function StepForm({ title, description, onSubmit, onBack, children }: { title: string; description: ReactNode; onSubmit: () => void; onBack?: () => void; children: ReactNode }) {
   const submit = (e: FormEvent) => {
@@ -63,8 +64,9 @@ export default function SignIn() {
   const sendCode = async () => {
     if (!isMobile(phone)) return setError('Enter an 11-digit mobile number, such as 0300 1234567.')
     setBusy(true)
-    const sent = await auth.requestCode(phone)
+    const sent = await auth.requestCode(phone).catch(() => null)
     setBusy(false)
+    if (!sent) return setError(unreachable)
     setDemoCode(sent.demoCode)
     setCode('')
     go('code')
@@ -73,8 +75,9 @@ export default function SignIn() {
   const checkCode = async () => {
     if (!/^\d{6}$/.test(code.trim())) return setError('Enter all 6 digits.')
     setBusy(true)
-    const result = await auth.verifyCode(phone, code)
+    const result = await auth.verifyCode(phone, code).catch(() => null)
     setBusy(false)
+    if (!result) return setError(unreachable)
     if (!result.ok) return setError('That code does not match. Check it, or send a new one.')
     if (result.accountId && useCommunity.getState().citizens.some((c) => c.id === result.accountId)) signIn(result.accountId)
     else if (!usePlatform.getState().settings.signUps) setError('New accounts are switched off for now. People who already have one can sign in.')
@@ -85,9 +88,15 @@ export default function SignIn() {
     const problem = nameProblem(name)
     if (problem) return setError(problem)
     if (!usePlatform.getState().settings.signUps) return setError('New accounts were switched off a moment ago. Please try again later.')
-    const citizen = createCitizen(name)
-    await auth.register(phone, citizen.id)
-    signIn(citizen.id)
+    setBusy(true)
+    try {
+      const citizen = await createCitizen(name)
+      await auth.register(phone, citizen.id)
+      signIn(citizen.id)
+    } catch {
+      setBusy(false)
+      setError('Your account could not be made just now. Your name is still here, so try again.')
+    }
   }
 
   return (
@@ -138,7 +147,7 @@ export default function SignIn() {
             <Field label="Your name" error={error}>
               <Input autoFocus autoComplete="name" maxLength={NAME_LIMIT + 10} value={name} onChange={(e) => { setName(e.target.value); setError(undefined) }} />
             </Field>
-            <Button type="submit" size="lg" trailingIcon={ArrowRight} className="mt-5 w-full">Create my account</Button>
+            <Button type="submit" size="lg" loading={busy} trailingIcon={ArrowRight} className="mt-5 w-full">Create my account</Button>
           </StepForm>
         )}
       </AnimatePresence>

@@ -1,5 +1,5 @@
 import { rank, type CitySignal, type FloodSignal, type RoadSignal, type TrafficSignal } from './city'
-import { modeRules, type LeaveIn, type RoadReport, type RouteHazard, type TravelMode } from './commute'
+import { modeRules, type LeaveIn, type ModeRules, type RoadReport, type RouteHazard, type TravelMode } from './commute'
 import { isOpen } from './community'
 import { distanceToLine, inPolygon, middleOf, type LatLng } from './geo'
 import { bearing, joints, lengthOf, roadsAround, samples, type Network, type RoadClass } from './network'
@@ -103,6 +103,8 @@ export interface Conditions {
   traffic: (TrafficSignal | undefined)[]
   works: (RoadSignal | undefined)[]
   reports: Map<number, RoadReport[]>
+  /** What stops and slows each way of travelling. */
+  rules: Record<TravelMode, ModeRules>
 }
 
 /** Between two known moments, a reading is assumed to change steadily. */
@@ -115,10 +117,10 @@ export function signalAt(signal: CitySignal, hours: number): CitySignal {
   return signal
 }
 
-export function conditionsOn(network: Network, signals: CitySignal[], reports: RoadReport[], hours: LeaveIn): Conditions {
+export function conditionsOn(network: Network, signals: CitySignal[], reports: RoadReport[], hours: LeaveIn, rules = modeRules): Conditions {
   const count = network.roads.length
   const usual = Float32Array.from(network.roads, (r) => usualKmh[r.cls])
-  const made: Conditions = { hours, usual, kmh: usual.slice(), depth: new Float32Array(count), wet: new Float32Array(count), flood: [], traffic: [], works: [], reports: new Map() }
+  const made: Conditions = { hours, usual, kmh: usual.slice(), depth: new Float32Array(count), wet: new Float32Array(count), flood: [], traffic: [], works: [], reports: new Map(), rules }
   const covered = new Set<string>()
   for (const signal of signals.filter(onRoads)) {
     signal.reportIds.forEach((id) => covered.add(id))
@@ -146,8 +148,8 @@ export function conditionsOn(network: Network, signals: CitySignal[], reports: R
 /* ---------- What a road costs one kind of traveller ---------- */
 
 /** How bad water is for a way of travelling. The same puddle is nothing to a bus and a fall for a motorbike. */
-export function waterLevel(depthCm: number, by: TravelMode): Severity {
-  const share = depthCm / modeRules[by].wadeCm
+export function waterLevel(depthCm: number, by: TravelMode, rules = modeRules): Severity {
+  const share = depthCm / rules[by].wadeCm
   return share >= 1 ? 'critical' : share >= 0.7 ? 'high' : share >= 0.35 ? 'moderate' : 'low'
 }
 /** Less than this is a wet road, not a hazard. */
@@ -171,7 +173,7 @@ export interface RoadTime {
 
 export function timeOn(network: Network, now: Conditions, road: number, by: TravelMode): RoadTime {
   const { km } = network.roads[road]!
-  const rules = modeRules[by]
+  const rules = now.rules[by]
   const speed = (kmh: number) => (by === 'walk' ? rules.topKmh : Math.min(rules.topKmh, kmh * rules.pace))
   const usual = (km / speed(now.usual[road]!)) * 60
   const lost = now.kmh[road]! / now.usual[road]!
@@ -213,8 +215,8 @@ export function priceRoads(network: Network, now: Conditions, by: TravelMode): P
     const time = timeOn(network, now, road, by)
     const depth = now.depth[road]!
     const total = time.usual + time.jam + time.water + time.rough + time.reports
-    const blocked = depth >= modeRules[by].wadeCm ? TOO_DEEP : 0
-    const water = depth > DAMP ? waterWorry[waterLevel(depth, by)] * Math.min(1, now.wet[road]! * km * 3) : 0
+    const blocked = depth >= now.rules[by].wadeCm ? TOO_DEEP : 0
+    const water = depth > DAMP ? waterWorry[waterLevel(depth, by, now.rules)] * Math.min(1, now.wet[road]! * km * 3) : 0
     const site = now.works[road]
     const works = site ? worryPer[worksLevel(site, by)] * Math.min(1, km) * 0.6 : 0
     const reports = (now.reports.get(road) ?? []).reduce((sum, r) => sum + (matters[r.category]!(by) ? worryPer[r.severity] : 0), 0)
@@ -231,11 +233,11 @@ export function hazardsOn(network: Network, now: Conditions, road: number, by: T
   const found: Omit<RouteHazard, 'atMinute' | 'at'>[] = []
   const [flood, traffic, works, depth] = [now.flood[road], now.traffic[road], now.works[road], now.depth[road]!]
   if (flood && depth > DAMP) {
-    found.push({ id: flood.id, kind: 'water', level: waterLevel(depth, by), title: flood.title, adds: time.water, depthCm: Math.round(depth), blocks: depth >= modeRules[by].wadeCm, signalId: flood.id, reportId: flood.reportIds[0] })
+    found.push({ id: flood.id, kind: 'water', level: waterLevel(depth, by, now.rules), title: flood.title, adds: time.water, depthCm: Math.round(depth), blocks: depth >= now.rules[by].wadeCm, signalId: flood.id, reportId: flood.reportIds[0] })
   }
   if (works) found.push({ id: works.id, kind: 'road', level: worksLevel(works, by), title: works.title, adds: time.rough, blocks: false, signalId: works.id, reportId: works.reportIds[0] })
-  if (traffic && modeRules[by].jam > 0) {
-    const level = jamLevel(1 - (now.kmh[road]! / now.usual[road]!) ** modeRules[by].jam)
+  if (traffic && now.rules[by].jam > 0) {
+    const level = jamLevel(1 - (now.kmh[road]! / now.usual[road]!) ** now.rules[by].jam)
     if (level !== 'low') found.push({ id: traffic.id, kind: 'traffic', level, title: traffic.title, adds: time.jam, blocks: false, signalId: traffic.id, reportId: traffic.reportIds[0] })
   }
   for (const r of now.reports.get(road) ?? []) {

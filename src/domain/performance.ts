@@ -72,7 +72,7 @@ export interface Span {
 const within = (at: number | null, { from, to }: Span): at is number => at !== null && at > from && at <= to
 
 /** Every figure counts what happened inside the span, so a slow job counts in the week it was finished. */
-export function figuresOf(records: JobRecord[], span: Span): Figures {
+export function figuresOf(records: JobRecord[], span: Span, targets = targetHours): Figures {
   const fixed = records.filter((r) => within(r.fixedAt, span))
   const answered = records.filter((r) => within(r.answeredAt, span) && r.agreed !== null)
   const happy = answered.filter((r) => r.agreed).length
@@ -81,7 +81,7 @@ export function figuresOf(records: JobRecord[], span: Span): Figures {
     fixed: fixed.length,
     acceptHours: median(records.filter((r) => within(r.acceptedAt, span)).map((r) => (r.acceptedAt! - r.receivedAt) / HOUR)),
     fixHours: median(fixed.map((r) => (r.fixedAt! - r.receivedAt) / HOUR)),
-    onTarget: fixed.length ? fixed.filter((r) => r.fixedAt! - r.receivedAt <= targetHours[r.severity] * HOUR).length / fixed.length : null,
+    onTarget: fixed.length ? fixed.filter((r) => r.fixedAt! - r.receivedAt <= targets[r.severity] * HOUR).length / fixed.length : null,
     agreed: answered.length ? happy / answered.length : null,
     returned: answered.length - happy,
   }

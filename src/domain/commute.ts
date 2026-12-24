@@ -1,3 +1,4 @@
+import { onClock, weekdayOf } from './clock'
 import { distanceToLine, type LatLng } from './geo'
 import type { Report, Severity } from './types'
 
@@ -66,6 +67,9 @@ export function findPlaces(query: string, places: Place[], limit = 7): Place[] {
     .slice(0, limit)
     .map((m) => m.place)
 }
+
+/** The place without its landmark: "Quaidabad", not "Quaidabad, below the railway line". */
+export const shortPlace = (title: string) => title.split(/,| and the /)[0]!
 
 /** The parts of a citizen report that a journey cares about. */
 export type RoadReport = Pick<Report, 'id' | 'title' | 'category' | 'severity' | 'status' | 'position'>
@@ -268,21 +272,19 @@ export function commuteProblems({ name, days, leaveAt }: CommuteDraft): Partial<
 }
 
 /** When this commute next sets off. */
-export function nextDeparture(commute: Pick<Commute, 'days' | 'leaveAt'>, now: number): number | null {
+export function nextDeparture(commute: Pick<Commute, 'days' | 'leaveAt'>, now: number, zone?: string): number | null {
   const [hour = 0, minute = 0] = commute.leaveAt.split(':').map(Number)
   for (let ahead = 0; ahead <= 7; ahead++) {
-    const at = new Date(now)
-    at.setDate(at.getDate() + ahead)
-    at.setHours(hour, minute, 0, 0)
-    if (at.getTime() > now && commute.days.includes(at.getDay() as Weekday)) return at.getTime()
+    const at = onClock(now, { days: ahead, hour, minute }, zone)
+    if (at > now && commute.days.includes(weekdayOf(at, zone) as Weekday)) return at
   }
   return null
 }
 
 const HOUR = 3_600_000
 /** A commute that leaves within the forecast is checked for that time. Anything later is checked as things stand now. */
-export function leaveInFor(commute: Pick<Commute, 'days' | 'leaveAt'>, now: number): LeaveIn {
-  const next = nextDeparture(commute, now)
+export function leaveInFor(commute: Pick<Commute, 'days' | 'leaveAt'>, now: number, zone?: string): LeaveIn {
+  const next = nextDeparture(commute, now, zone)
   const hours = next === null ? 0 : Math.round((next - now) / HOUR)
   return hours <= 3 ? (hours as LeaveIn) : 0
 }
@@ -331,8 +333,8 @@ export function alertReason({ alerts }: Pick<Commute, 'alerts'>, check: CommuteC
 
 /** Alerts go out in the half hour before setting off, once a day. */
 export const ALERT_LEAD = 30 * 60_000
-export function alertDue(commute: Pick<Commute, 'days' | 'leaveAt' | 'alerts'>, lastAlertAt: number | undefined, now: number): boolean {
-  const next = nextDeparture(commute, now)
+export function alertDue(commute: Pick<Commute, 'days' | 'leaveAt' | 'alerts'>, lastAlertAt: number | undefined, now: number, zone?: string): boolean {
+  const next = nextDeparture(commute, now, zone)
   return commute.alerts.on && next !== null && next - now <= ALERT_LEAD && (lastAlertAt === undefined || next - lastAlertAt > ALERT_LEAD)
 }
 

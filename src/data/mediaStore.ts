@@ -1,3 +1,5 @@
+import { refusing } from './refusing'
+
 /**
  * Where added photos and videos live. The demo keeps them in this browser (IndexedDB), because
  * localStorage is too small. A real service would upload to object storage and return a key.
@@ -34,7 +36,7 @@ async function run<T>(mode: IDBTransactionMode, work: (store: IDBObjectStore) =>
   }
 }
 
-export const mediaStorage: MediaStorage = {
+const inThisBrowser: MediaStorage = {
   async save(file) {
     const key = crypto.randomUUID()
     await run('readwrite', (store) => store.put(file, key))
@@ -46,3 +48,4 @@ export const mediaStorage: MediaStorage = {
   },
   clear: async () => void (await run('readwrite', (store) => store.clear())),
 }
+export const mediaStorage: MediaStorage = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<MediaStorage>() : inThisBrowser

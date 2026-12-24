@@ -2,17 +2,20 @@ import { DEMO_CITIZEN_ID } from './community'
 import { departments } from './karachi'
 import type { Official } from '@/domain/operations'
 import { admins } from './platform'
+import { refusing } from './refusing'
 import { officials } from './staff'
 
 /**
  * Simulated phone sign-in. No SMS is sent, no password exists, and numbers stay in this
- * browser. A real service (OTP provider, JWT) can implement the same three calls.
+ * browser. A real service (a code by email or SMS, and a session it can end) can implement the same calls.
  */
 export interface AuthService {
   requestCode(phone: string): Promise<{ demoCode: string }>
   /** `accountId` is null when the number is new and still needs a name. */
   verifyCode(phone: string, code: string): Promise<{ ok: false } | { ok: true; accountId: string | null }>
   register(phone: string, accountId: string): Promise<void>
+  /** Ends the session where it is kept, not only on this screen. */
+  signOut(): Promise<void>
   forgetLocalAccounts(): void
 }
 
@@ -34,7 +37,7 @@ const readAccounts = (): Record<string, string> => {
 const codes = new Map<string, string>()
 const pause = (ms: number) => new Promise<void>((resolve) => setTimeout(resolve, ms))
 
-export const auth: AuthService = {
+const demoAuth: AuthService = {
   async requestCode(phone) {
     await pause(500)
     const demoCode = String(Math.floor(100_000 + Math.random() * 900_000))
@@ -51,8 +54,10 @@ export const auth: AuthService = {
   async register(phone, accountId) {
     localStorage.setItem(KEY, JSON.stringify({ ...readAccounts(), [normalisePhone(phone)]: accountId }))
   },
+  signOut: async () => undefined,
   forgetLocalAccounts: () => localStorage.removeItem(KEY),
 }
+export const auth: AuthService = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<AuthService>() : demoAuth
 
 /* ---------- Department staff ---------- */
 
@@ -68,6 +73,7 @@ export interface StaffAuthService {
   requestCode(staffNo: string): Promise<{ ok: false; revoked?: true } | { ok: true; demoCode: string; sentTo: string }>
   /** `left` counts the tries that remain. At zero, or once it is too old, the code is dead. */
   verifyCode(staffNo: string, code: string): Promise<{ ok: true; officialId: string } | { ok: true; adminId: string } | { ok: false; left: number }>
+  signOut(): Promise<void>
 }
 
 /** "kwsc 1042" and "KWSC-1042" are the same card. */
@@ -87,7 +93,7 @@ const findStaff = (staffNo: string) => {
 
 const staffCodes = new Map<string, { code: string; left: number; until: number }>()
 
-export const staffAuth: StaffAuthService = {
+const demoStaffAuth: StaffAuthService = {
   async requestCode(staffNo) {
     await pause(500)
     const key = normaliseStaffNo(staffNo)
@@ -114,4 +120,6 @@ export const staffAuth: StaffAuthService = {
     if (!person || person.revoked) return { ok: false, left: 0 }
     return person.admin ? { ok: true, adminId: person.admin.id } : { ok: true, officialId: person.official.id }
   },
+  signOut: async () => undefined,
 }
+export const staffAuth: StaffAuthService = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<StaffAuthService>() : demoStaffAuth

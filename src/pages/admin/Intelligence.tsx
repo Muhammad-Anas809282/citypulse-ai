@@ -11,10 +11,11 @@ import { lookAt } from '@/components/map/CityMap'
 import { Reveal } from '@/components/motion/Reveal'
 import { PageHeader } from '@/components/PageHeader'
 import { AiTag, Badge, Button, Card, CardHeader, categoryIcon, DemoTag, Segmented, SeverityBadge, SeverityMark, Skeleton, Slider } from '@/components/ui'
-import { forecastRisk } from '@/data/ai/forecast'
+import { askForecast } from '@/data/ai/readings/forecast'
 import { districtName, type DistrictId } from '@/domain/city'
 import { agreement, agreementByWeek, atThreshold, calibration, calibrationGap, findClusters, holdQuality, mixUps, runOf } from '@/domain/intelligence'
 import { cn } from '@/lib/cn'
+import { useReading } from '@/lib/useReading'
 import { saveSettings } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
@@ -28,7 +29,8 @@ function CityView() {
   const { published, signals, districts, departments, categories, now } = useOffice()
   const [chosen, setChosen] = useState<DistrictId | null>(null)
   const [map, setMap] = useState<LeafletMap | null>(null)
-  const risks = useMemo(() => forecastRisk(districts, published, signals), [districts, published, signals])
+  const forecast = useReading(() => askForecast(districts, published, signals), [districts, published, signals])
+  const risks = forecast.value ?? []
   const clusters = useMemo(() => findClusters(published, now), [published, now])
   const insights = useInsights({ reports: published, signals, districts, departments, now })
   const name = (id: DistrictId) => districts.find((d) => d.id === id)!
@@ -39,6 +41,8 @@ function CityView() {
         <Suspense fallback={<Skeleton className="h-[26rem] rounded-lg sm:h-[32rem]" />}><RiskMap risks={risks} clusters={clusters} chosen={chosen} onChoose={setChosen} onReady={setMap} /></Suspense>
         <Card>
           <CardHeader level={2} title="The next 24 hours" description="Where the day may be hardest, out of 100" action={<AiTag>Forecast</AiTag>} className="mb-2" />
+          {forecast.status === 'reading' && !risks.length && <div role="status" aria-label="Forecasting" className="grid gap-3 py-2">{[1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-14 rounded-md" />)}</div>}
+          {forecast.status === 'error' && <div className="py-2"><p className="text-body text-ink-2">{risks.length ? 'The newest forecast did not arrive. This is the one before.' : 'The forecast did not arrive.'}</p><Button size="sm" variant="secondary" className="mt-2" onClick={forecast.retry}>Try again</Button></div>}
           <ol className="-mx-2">
             {risks.map((r) => {
               const on = chosen === r.districtId

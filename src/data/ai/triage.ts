@@ -2,6 +2,7 @@ import { findDuplicates, judge, ownerOf, TITLE_MAX, type ReportDraft, type Sugge
 import { privateDetailIn } from '@/domain/community'
 import type { Category, CategoryId, DrawnMedia, MediaAsset, Report, Severity } from '@/domain/types'
 import { detectionsFor, emergencyWords, insults, issues, offTopicWords, reassurances, romanUrduWords, sceneEvidence, severityClues, type Issue } from './lexicon'
+import { refusing } from '../refusing'
 
 export type TriageStage = 'read' | 'moderate' | 'classify' | 'severity' | 'duplicates' | 'department'
 export const triageStages: TriageStage[] = ['read', 'moderate', 'classify', 'severity', 'duplicates', 'department']
@@ -163,7 +164,7 @@ const wait = (ms: number, signal: AbortSignal) =>
 /** Reads at once, then hands over each part with a pause, the way a streamed answer would arrive. */
 const pace: Record<TriageStage, number> = { read: 900, moderate: 850, classify: 1100, severity: 850, duplicates: 950, department: 700 }
 
-export const triageService: TriageService = {
+const simulated: TriageService = {
   async analyse(input, { signal, onStage }) {
     const triage = readReport(input)
     for (const stage of triageStages) {
@@ -173,3 +174,4 @@ export const triageService: TriageService = {
     return triage
   },
 }
+export const triageService: TriageService = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<TriageService>() : simulated

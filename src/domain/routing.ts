@@ -1,7 +1,7 @@
 import { conditionsOn, hazardsOn, mayUse, priceRoads, timeOn, type Conditions, type Prices } from './conditions'
 import {
-  leaveHours, travelModes, worryOf, worstLevel,
-  type LeaveIn, type LeaveOption, type RoadReport, type RouteHazard, type RouteOption, type RouteTag, type Step, type Stretch, type TravelMode, type Trip, type TripPlan, type Turn,
+  leaveHours, modeRules, travelModes, worryOf, worstLevel,
+  type LeaveIn, type LeaveOption, type ModeRules, type RoadReport, type RouteHazard, type RouteOption, type RouteTag, type Step, type Stretch, type TravelMode, type Trip, type TripPlan, type Turn,
 } from './commute'
 import type { CitySignal } from './city'
 import { distance, type LatLng } from './geo'
@@ -239,8 +239,8 @@ export interface RoadState {
 }
 
 export interface Planner {
-  /** New readings or reports. Everything planned after this uses them. */
-  setCity: (state: RoadState) => void
+  /** New readings, reports or rules. Everything planned after this uses them. */
+  setCity: (state: RoadState, rules?: Record<TravelMode, ModeRules>) => void
   /** `brief` leaves out other times and other ways of travelling, for checking many trips quickly. */
   plan: (trip: Trip, now: number, options?: { brief?: boolean }) => TripPlan
 }
@@ -248,9 +248,10 @@ export interface Planner {
 /** Answers trip questions about one city. Work that several answers share is done once. */
 export function createPlanner(network: Network, lines: OpenLine[]): Planner {
   let state: RoadState = { signals: [], reports: [] }
+  let limits = modeRules
   let known = new Map<LeaveIn, { now: Conditions; prices: Map<TravelMode, Prices> }>()
   const at = (hours: LeaveIn) => {
-    const own = known.get(hours) ?? { now: conditionsOn(network, state.signals, state.reports, hours), prices: new Map() }
+    const own = known.get(hours) ?? { now: conditionsOn(network, state.signals, state.reports, hours, limits), prices: new Map() }
     known.set(hours, own)
     return own
   }
@@ -263,8 +264,9 @@ export function createPlanner(network: Network, lines: OpenLine[]): Planner {
     return roadRoutes(network, own, now, price, quick)
   }
   return {
-    setCity: (next) => {
+    setCity: (next, rules = modeRules) => {
       state = next
+      limits = rules
       known = new Map()
     },
     plan: (trip, now, { brief = false } = {}) => {

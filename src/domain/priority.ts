@@ -23,6 +23,9 @@ export interface RiskReading {
   outlookReason: string | null
 }
 
+/** Used until a model has read a report. Everything that can be counted still counts. */
+export const noReading: RiskReading = { danger: 0, dangerReasons: [], outlook: 0, outlookReason: null }
+
 export interface Factor {
   id: FactorId
   points: number

@@ -35,9 +35,9 @@ const WEEK = 7 * 86_400_000
 const sum = (numbers: number[]) => numbers.reduce((a, b) => a + b, 0)
 
 /** The score for one place, given only what is happening there. */
-export function pulseOf(reports: Report[], signals: CitySignal[], now: number): Pulse {
+export function pulseOf(reports: Report[], signals: CitySignal[], now: number, targets?: Record<Severity, number>): Pulse {
   const open = reports.filter(isOpen)
-  const late = open.filter((r) => isLate(r, now))
+  const late = open.filter((r) => isLate(r, now, targets))
   const rough = signals.filter((s) => conditionPoints[levelOf(s)] > 0)
   const repaired = reports.filter((r) => r.status === 'confirmed' && now - (r.history.at(-1)?.at ?? r.createdAt) <= WEEK)
   const part = (id: PulsePartId, points: number, count: number, sign: 1 | -1): PulsePart => ({ id, count, points: sign * Math.min(limits[id], points) })
@@ -60,11 +60,11 @@ export interface CityPulse extends Pulse {
   districts: Record<DistrictId, Pulse>
 }
 
-export function cityPulse(reports: Report[], allSignals: CitySignal[], districts: District[], now: number): CityPulse {
+export function cityPulse(reports: Report[], allSignals: CitySignal[], districts: District[], now: number, targets?: Record<Severity, number>): CityPulse {
   const signals = activeSignals(allSignals, reports)
   const reportsIn = byDistrict(reports, (r) => r.position, districts)
   const signalsIn = byDistrict(signals, (s) => s.at, districts)
-  const each = districts.map((d) => [d.id, pulseOf(reportsIn(d.id), signalsIn(d.id), now)] as const)
+  const each = districts.map((d) => [d.id, pulseOf(reportsIn(d.id), signalsIn(d.id), now, targets)] as const)
   const average = (pick: (p: Pulse) => number) => sum(each.map(([, p]) => pick(p))) / Math.max(1, each.length)
   return {
     score: Math.round(average((p) => p.score)),

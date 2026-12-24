@@ -1,11 +1,12 @@
 import { ArrowRight, Check } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
-import { readRisk } from '@/data/ai/risk'
+import { askRisks } from '@/data/ai/readings/risks'
 import { isOpen } from '@/domain/community'
-import { byPriority, priorityOf } from '@/domain/priority'
+import { byPriority, noReading, priorityOf } from '@/domain/priority'
 import { targetState } from '@/domain/report'
 import { duration, useNow } from '@/lib/time'
 import { cn } from '@/lib/cn'
+import { useReading } from '@/lib/useReading'
 import { useCity } from '@/store/city'
 import { usePublicReports } from '@/store/community'
 import { PriorityMark } from '../department/parts'
@@ -26,14 +27,13 @@ function Queue() {
   useEffect(() => {
     void load()
   }, [load])
-  const jobs = useMemo(
-    () => reports.filter((r) => r.departmentId === DEPARTMENT && isOpen(r)).map((report) => ({ report, priority: priorityOf(report, readRisk(report, signals), now) })).sort(byPriority).slice(0, 5),
-    [reports, signals, now],
-  )
+  const open = useMemo(() => reports.filter((r) => r.departmentId === DEPARTMENT && isOpen(r)), [reports])
+  const { value: risks, status } = useReading(() => askRisks(open, signals), [open, signals])
+  const jobs = useMemo(() => open.map((report) => ({ report, priority: priorityOf(report, risks?.get(report.id) ?? noReading, now) })).sort(byPriority).slice(0, 5), [open, risks, now])
   if (!jobs.length) return <Skeleton className="h-[30rem] rounded-xl" />
   return (
     <div className="overflow-hidden rounded-xl border border-line bg-surface shadow-float">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4"><h3 className="text-h3">What KWSC should do next</h3><AiTag>Simulated AI score</AiTag></div>
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-line px-5 py-4"><h3 className="text-h3">What KWSC should do next</h3>{status === 'error' ? <span className="text-small text-ink-3">Sorted without the AI</span> : <AiTag>Simulated AI score</AiTag>}</div>
       <ol className="divide-y divide-line">
         {jobs.map(({ report, priority }) => {
           const target = targetState(report, now)

@@ -21,6 +21,8 @@ interface TripState extends TripDraft {
   /** The route on show. Null means the recommended one. */
   chosen: string | null
   reading: RouteReading | null
+  /** The routes are here, but the AI had nothing to say about them. */
+  unread: boolean
   change: (changes: Partial<TripDraft>) => void
   swap: () => void
   openCommute: (commute: Commute, leaveIn?: LeaveIn) => void
@@ -28,10 +30,12 @@ interface TripState extends TripDraft {
   clear: () => void
   /** Plans the current trip again, for this state of the city. */
   replan: (city: RoadState) => Promise<void>
+  /** Asks the AI about the routes on show once more. */
+  readAgain: () => Promise<void>
 }
 
 const blank: TripDraft = { from: null, to: null, by: 'car', leaveIn: 0, commuteId: null }
-const noAnswer = { status: 'idle' as const, plan: null, chosen: null, reading: null }
+const noAnswer = { status: 'idle' as const, plan: null, chosen: null, reading: null, unread: false }
 
 export const tripOf = ({ from, to, by, leaveIn }: TripDraft): Trip | null => (from && to && !tripProblem(from, to, distance(from.position, to.position)) ? { from, to, by, leaveIn } : null)
 
@@ -60,16 +64,25 @@ export const useTrip = create<TripState>()(
         const trip = tripOf(get())
         const turn = ++latest
         if (!trip) return
-        set({ status: 'planning', reading: null })
+        set({ status: 'planning', reading: null, unread: false })
         try {
           const plan = await routeService.plan(trip, city)
           if (turn !== latest) return
           set({ plan, status: 'ready' })
-          const reading = await routeAnalyst.read(plan)
-          if (turn === latest) set({ reading })
         } catch {
           if (turn === latest) set({ status: 'error' })
+          return
         }
+        await get().readAgain()
+      },
+      readAgain: async () => {
+        const { plan } = get()
+        const turn = latest
+        if (!plan) return
+        set({ unread: false })
+        // Good routes are worth having without advice, so a silent AI never takes them away.
+        const reading = await routeAnalyst.read(plan).catch(() => null)
+        if (turn === latest) set({ reading, unread: !reading })
       },
     }),
     {

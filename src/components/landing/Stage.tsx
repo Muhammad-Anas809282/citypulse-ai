@@ -1,15 +1,16 @@
 import { Camera, Check, Clock4, HardHat, RotateCcw, Undo2 } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useMemo, useState, type ReactNode } from 'react'
-import { readRisk } from '@/data/ai/risk'
-import { readReport } from '@/data/ai/triage'
+import { askDraft } from '@/data/ai/readings/draft'
+import { askRisks } from '@/data/ai/readings/risks'
 import { samples } from '@/data/samples'
-import { priorityOf } from '@/domain/priority'
+import { noReading, priorityOf } from '@/domain/priority'
 import { targetText } from '@/domain/report'
 import { composeReport, startChoices, type Choices, type ReportDraft } from '@/domain/reporting'
 import type { DrawnMedia } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { ease } from '@/lib/motion'
+import { useReading } from '@/lib/useReading'
 import { useCategory, useDepartment, useDirectory } from '@/store/directory'
 import { useOperations } from '@/store/operations'
 import { PriorityMark } from '../department/parts'
@@ -20,17 +21,18 @@ const sample = samples[0]!
 const photo: DrawnMedia = { ...sample.media, id: 'stage' }
 const draft: ReportDraft = { media: [photo], body: sample.body, area: sample.area, place: sample.place, position: sample.position }
 
-/** What the platform really says about this report: the same reader and the same rules the app uses. */
+/** What the platform really says about this report: the same reader and the same rules the app uses. Null until it has been read. */
 function useVerdict() {
   const categories = useDirectory((s) => s.categories)
   const officers = useOperations((s) => s.officers)
+  const { value: triage } = useReading(() => (categories.length ? askDraft(draft, categories) : null), [categories])
+  const report = useMemo(() => (triage ? { ...composeReport(draft, startChoices(triage, categories) as Choices, triage, categories, 'stage', Date.now()), id: 'stage' } : null), [triage, categories])
+  const { value: risks } = useReading(() => (report ? askRisks([report], []) : null), [report])
   return useMemo(() => {
-    if (!categories.length) return null
-    const triage = readReport({ draft, categories, reports: [] })
-    const report = { ...composeReport(draft, startChoices(triage, categories) as Choices, triage, categories, 'stage', Date.now()), id: 'stage' }
-    const { score } = priorityOf(report, readRisk(report, []), Date.now())
+    if (!triage || !report) return null
+    const { score } = priorityOf(report, risks?.get(report.id) ?? noReading, Date.now())
     return { triage, report, score, officer: officers.find((o) => o.departmentId === report.departmentId && o.onShift) }
-  }, [categories, officers])
+  }, [triage, report, risks, officers])
 }
 
 const Panel = ({ className, children }: { className?: string; children: ReactNode }) => (

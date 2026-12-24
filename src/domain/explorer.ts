@@ -31,7 +31,7 @@ const maxAge: Record<AgeFilter, number> = { any: Infinity, day: DAY, 'three-days
 export const ages = Object.keys(maxAge) as AgeFilter[]
 export const confirmedSteps = [0, 10, 50]
 
-export const isLate = (report: Report, now: number) => isOpen(report) && targetState(report, now).kind === 'late'
+export const isLate = (report: Report, now: number, targets?: Record<Severity, number>) => isOpen(report) && targetState(report, now, targets).kind === 'late'
 
 /** An empty list means any. */
 const allows = <T>(list: T[], value: T) => list.length === 0 || list.includes(value)

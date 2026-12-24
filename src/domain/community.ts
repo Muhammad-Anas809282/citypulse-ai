@@ -11,6 +11,9 @@ export const isOpen = (report: Pick<Report, 'status'>) => !closed.includes(repor
 /** You cannot vouch for your own report, or for a problem that has already been closed. */
 export const canConfirm = (report: Report, viewerId: string | null) => isOpen(report) && report.authorId !== viewerId
 
+/** Only the person who reported it can say whether the repair worked, and only while the department is waiting to hear. */
+export const mayAnswer = (report: Pick<Report, 'status' | 'authorId'>, viewerId: string | null) => report.status === 'resolved' && report.authorId === viewerId
+
 /** The AI was not sure this is a city problem, so it waits for a moderator before any department sees it. */
 export const isHeld = (report: Pick<Report, 'status' | 'triage'>) => report.status === 'submitted' && report.triage?.verdict === 'review'
 
@@ -151,6 +154,11 @@ export function nameProblem(name: string): string | null {
   if (/\d/.test(text)) return 'A name cannot contain numbers.'
   return null
 }
+
+/** Someone who has just joined. They hear about everything until they choose. */
+export const newCitizen = (name: string, now: number): Omit<Citizen, 'id'> => ({
+  name, bio: '', homeArea: null, followedAreas: [], interests: [], hideName: false, alerts: { replies: true, statusChanges: true, areaAlerts: true }, onboarded: false, joinedAt: now,
+})
 
 /* ---------- Notifications ---------- */
 

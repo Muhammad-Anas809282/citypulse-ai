@@ -1,6 +1,8 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
+import { cityData } from '@/data/source'
 import type { RoadSignal } from '@/domain/city'
+import { toast } from './toast'
 
 interface NoticesState {
   items: RoadSignal[]
@@ -15,12 +17,24 @@ interface NoticesState {
  */
 export const useNotices = create<NoticesState>()(
   persist(
-    (set) => ({
-      items: [],
-      put: (notice) => set((s) => ({ items: [...s.items.filter((n) => n.id !== notice.id), notice] })),
-      remove: (id) => set((s) => ({ items: s.items.filter((n) => n.id !== id) })),
-      clear: () => set({ items: [] }),
-    }),
+    (set, get) => {
+      const show = (id: string, notice?: RoadSignal) => set((s) => ({ items: [...s.items.filter((n) => n.id !== id), ...(notice ? [notice] : [])] }))
+      /** Shows the change at once, then puts back what was there if the server refuses. */
+      const change = (id: string, notice: RoadSignal | undefined, send: () => Promise<void>) => {
+        const before = get().items.find((n) => n.id === id)
+        show(id, notice)
+        send().catch(() => {
+          show(id, before)
+          toast.error('Drivers were not told', 'The road notice did not save. Check your connection and try again.')
+        })
+      }
+      return {
+        items: [],
+        put: (notice) => change(notice.id, notice, () => cityData.saveRoadNotice(notice)),
+        remove: (id) => change(id, undefined, () => cityData.removeRoadNotice(id)),
+        clear: () => set({ items: [] }),
+      }
+    },
     { name: 'citypulse.notices' },
   ),
 )

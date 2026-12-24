@@ -1,4 +1,4 @@
-import { BadgeCheck, Check, CircleSlash, KeyRound, TriangleAlert, X } from 'lucide-react'
+import { BadgeCheck, Check, CircleSlash, KeyRound, RefreshCw, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { OfficeGate, useOffice } from '@/components/admin/Office'
@@ -7,17 +7,20 @@ import { useWaiting } from '@/components/admin/useWaiting'
 import { checkText, plural } from '@/components/admin/words'
 import { TimeAgo } from '@/components/community/parts'
 import { PageHeader } from '@/components/PageHeader'
-import { Alert, Avatar, Badge, Button, Card, DemoTag, Dialog, EmptyState, Field, Select, Table, Tabs, Textarea } from '@/components/ui'
-import { roster } from '@/data/platform'
+import { Alert, Avatar, Badge, Button, Card, DemoTag, Dialog, EmptyState, Field, Select, Skeleton, Table, Tabs, Textarea } from '@/components/ui'
+import type { CityDataSource } from '@/data/source'
+import { useCityData } from '@/data/useCityData'
 import type { Official } from '@/domain/operations'
-import { checkStaff, reasonProblem, type StaffRequest } from '@/domain/platform'
+import { checkStaff, reasonProblem, type RosterLine, type StaffRequest } from '@/domain/platform'
 import { cn } from '@/lib/cn'
 import { useLast } from '@/lib/useLast'
 import { answerRequest, setAccess } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
-function RequestCase({ request }: { request: StaffRequest }) {
+const askRoster = (source: CityDataSource) => source.listRoster()
+
+function RequestCase({ request, roster }: { request: StaffRequest; roster: RosterLine[] }) {
   const { departments, staff, zones } = useOffice()
   const department = departments.find((d) => d.id === request.departmentId)
   const checks = checkStaff(request, department, roster, staff)
@@ -103,16 +106,21 @@ function StaffTable() {
 function Screen() {
   const { departments, staff } = useOffice()
   const { requests } = useWaiting()
+  const roster = useCityData(askRoster)
   const all = usePlatform((s) => s.requests)
   const [params, setParams] = useSearchParams()
   const open = requests.find((r) => r.id === params.get('request')) ?? requests[0]
   const answered = all.filter((r) => r.decision).sort((a, b) => b.decision!.at - a.decision!.at)
-  const queue = open ? (
+  const queue = open && roster.status !== 'ready' ? (
+    roster.status === 'error'
+      ? <Card><EmptyState icon={RefreshCw} title="The staff lists did not load">Nobody can be checked without them. Reload the page to try again.</EmptyState></Card>
+      : <div role="status" aria-label="Loading the staff lists"><Skeleton className="h-72 rounded-lg" /></div>
+  ) : open && roster.status === 'ready' ? (
     <DeciderList label="Requests" openId={open.id} onOpen={(id) => setParams({ request: id }, { replace: true, preventScrollReset: true })} entries={requests.map((r) => {
       const department = departments.find((d) => d.id === r.departmentId)
-      const bad = checkStaff(r, department, roster, staff).filter((c) => !c.ok).length
+      const bad = checkStaff(r, department, roster.data, staff).filter((c) => !c.ok).length
       return { id: r.id, icon: BadgeCheck, at: r.at, title: r.name, body: `${r.title}, ${department?.shortName}`, facts: bad ? <Badge tone="moderate" icon={TriangleAlert}>{plural(bad, 'check')} failed</Badge> : <Badge tone="success" icon={Check}>All checks passed</Badge> }
-    })}><RequestCase request={open} /></DeciderList>
+    })}><RequestCase request={open} roster={roster.data} /></DeciderList>
   ) : <Card><EmptyState icon={BadgeCheck} title="Nobody is waiting">People who work at a department can ask for access from the staff sign-in page.</EmptyState></Card>
   const past = (
     <Card>{answered.length ? <ul className="-mt-4 divide-y divide-line">{answered.map((r) => <li key={r.id} className="flex flex-wrap items-start justify-between gap-x-6 gap-y-1 py-3.5"><div className="min-w-0"><p className="text-body font-semibold">{r.name}, {departments.find((d) => d.id === r.departmentId)?.shortName}</p>{r.decision!.note && <p className="text-body text-ink-2">{r.decision!.note}</p>}<p className="text-small text-ink-3">{r.decision!.by}, <TimeAgo at={r.decision!.at} className="lowercase" /></p></div><Badge tone={r.decision!.approved ? 'success' : 'neutral'} icon={r.decision!.approved ? Check : CircleSlash}>{r.decision!.approved ? 'Let in' : 'Refused'}</Badge></li>)}</ul> : <EmptyState icon={BadgeCheck} title="No request has been answered yet">Your answers are listed here.</EmptyState>}</Card>

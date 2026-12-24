@@ -148,6 +148,10 @@ export function judge({ privateDetail, insult, civic }: { privateDetail: string 
   }
 }
 
+/** Administrators decide how sure the AI has to be before a department sees a report that no person has read. */
+export const askWhenUnsure = <T extends Pick<Report, 'triage'>>(report: T, sure: number): T =>
+  report.triage?.verdict === 'clear' && report.triage.confidence < sure ? { ...report, triage: { ...report.triage, verdict: 'review' } } : report
+
 /* ---------- Duplicates ---------- */
 
 export const NEARBY_METRES = 1000

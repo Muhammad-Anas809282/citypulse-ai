@@ -8,8 +8,16 @@ const tipIcon: Record<RouteTip['kind'], LucideIcon> = { water: Waves, time: Cloc
 
 /** What the AI makes of the trip, in the words of someone who knows the roads. */
 export function RouteReadingCard() {
-  const { reading, plan, status, change } = useTrip()
+  const { reading, plan, status, unread, change, readAgain } = useTrip()
   if (!plan || status === 'error') return null
+  if (unread) {
+    return (
+      <section aria-label="AI route analysis" role="status" className="flex flex-wrap items-center gap-3 rounded-lg bg-ai-soft p-4">
+        <p className="min-w-48 flex-1 text-body text-ink-2">The AI did not answer. The routes and their hazards are complete without it.</p>
+        <Button variant="secondary" size="sm" onClick={() => void readAgain()}>Try again</Button>
+      </section>
+    )
+  }
   return (
     <section aria-label="AI route analysis" aria-live="polite" aria-busy={!reading} className="rounded-lg bg-ai-soft p-4">
       <AiTag />

@@ -48,7 +48,7 @@ function usePlan(id: string, by: TravelMode, near: boolean) {
     routeService.plan({ from, to, by, leaveIn: 0 }, roads).then(async (plan) => {
       if (!active) return
       setState({ plan, reading: null, failed: false })
-      const reading = await routeAnalyst.read(plan)
+      const reading = await routeAnalyst.read(plan).catch(() => null)
       if (active) setState({ plan, reading, failed: false })
     }).catch(() => active && setState({ plan: null, reading: null, failed: true }))
     return () => {

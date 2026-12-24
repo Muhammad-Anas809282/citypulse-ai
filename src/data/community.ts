@@ -406,10 +406,6 @@ export function upgradeSnapshot(saved: CommunitySnapshot, now: number): Communit
   return { ...saved, comments, citizens: add(saved.citizens, fresh.citizens), engagement: { ...fresh.engagement, ...saved.engagement }, reports: add(reports, fresh.reports), notifications: add(saved.notifications, fresh.notifications) }
 }
 
-export const newCitizen = (id: string, name: string, now: number): Citizen => ({
-  id, name, bio: '', homeArea: null, followedAreas: [], interests: [], hideName: false, alerts: allAlerts, onboarded: false, joinedAt: now,
-})
-
 /** What a neighbour or a department might answer. Used only by the simulated live updates. */
 export const simulatedReplies = [
   'Thanks for adding this. I will go past in the evening and take another photo.',

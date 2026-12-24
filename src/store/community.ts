@@ -1,15 +1,15 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { newCitizen, upgradeSnapshot } from '@/data/community'
-import { cityData, type EngagementAction } from '@/data/source'
-import { emptyEngagement, isHeld, isPublic, wantsNotification } from '@/domain/community'
-import { mayMove } from '@/domain/operations'
+import { upgradeSnapshot } from '@/data/community'
+import { cityData, type EngagementAction, type ProfileChanges } from '@/data/source'
+import { emptyEngagement, isPublic, mayAnswer, newCitizen, wantsNotification } from '@/domain/community'
+import { mayHandle } from '@/domain/operations'
 import { isSuspended } from '@/domain/platform'
-import type { NewReport } from '@/domain/reporting'
-import type { AppNotification, CategoryId, Citizen, Comment, CommunityEvent, CommunitySnapshot, Engagement, Report, Severity, StatusEvent, Suspension } from '@/domain/types'
-import { officialNow } from './directory'
+import { askWhenUnsure, type NewReport } from '@/domain/reporting'
+import type { CategoryId, Citizen, Comment, CommunityEvent, CommunitySnapshot, Engagement, Report, Severity, StatusEvent, Suspension } from '@/domain/types'
+import { adminNow, officialNow } from './directory'
 import { usePlatform } from './platform'
-import { adminNow, useSession, viewerIdOf } from './session'
+import { useSession, viewerIdOf } from './session'
 import { toast } from './toast'
 
 type Status = 'idle' | 'loading' | 'ready' | 'error'
@@ -26,8 +26,9 @@ interface CommunityState extends CommunitySnapshot {
   toggle: (action: EngagementAction, targetId: string) => void
   addComment: (reportId: string, body: string, parentId?: string) => void
   setCommentDeleted: (commentId: string, deleted: boolean) => void
-  createCitizen: (name: string) => Citizen
-  updateCitizen: (id: string, changes: Partial<Omit<Citizen, 'id'>>) => void
+  /** Resolves with the new account, or rejects so the form can try again. */
+  createCitizen: (name: string) => Promise<Citizen>
+  updateCitizen: (id: string, changes: ProfileChanges) => void
   setRead: (notificationIds: string[], read: boolean) => void
   /** Resolves with the new report, or rejects so the form can keep what was written. */
   submitReport: (report: NewReport) => Promise<Report>
@@ -121,29 +122,36 @@ export const useCommunity = create<CommunityState>()(
         setCommentDeleted: (commentId, deleted) => {
           const mark = (value: boolean) => set((s) => ({ comments: s.comments.map((c) => (c.id === commentId ? { ...c, deleted: value } : c)) }))
           mark(deleted)
-          if (deleted) commit(() => mark(false), cityData.removeComment(commentId))
+          commit(() => mark(!deleted), deleted ? cityData.removeComment(commentId) : cityData.restoreComment(commentId))
         },
 
-        createCitizen: (name) => {
-          const citizen = newCitizen(crypto.randomUUID(), name.trim(), Date.now())
-          const welcome: AppNotification = {
-            id: crypto.randomUUID(), recipientId: citizen.id, kind: 'milestone', title: 'Welcome to CityPulse AI',
-            body: 'Confirm a report near you. Every confirmation moves it up the department’s list.', createdAt: Date.now(), read: false,
-          }
-          set((s) => ({ citizens: [...s.citizens, citizen], notifications: [...s.notifications, welcome] }))
+        createCitizen: async (name) => {
+          const { citizen, notifications } = await cityData.createCitizen(newCitizen(name.trim(), Date.now()))
+          set((s) => ({ citizens: [...s.citizens, citizen], notifications: [...s.notifications, ...notifications] }))
           return citizen
         },
-        updateCitizen: (id, changes) => set((s) => ({ citizens: s.citizens.map((c) => (c.id === id ? { ...c, ...changes } : c)) })),
+        updateCitizen: (id, changes) => {
+          const before = get().citizens.find((c) => c.id === id)
+          if (!before) return
+          const put = (values: ProfileChanges) => set((s) => ({ citizens: s.citizens.map((c) => (c.id === id ? { ...c, ...values } : c)) }))
+          put(changes)
+          // Only what this change touched goes back, so a later one that did save is kept.
+          const old = Object.fromEntries(Object.keys(changes).map((k) => [k, before[k as keyof ProfileChanges]])) as ProfileChanges
+          commit(() => put(old), cityData.saveProfile(id, changes))
+        },
 
-        setRead: (ids, read) => set((s) => ({ notifications: s.notifications.map((n) => (ids.includes(n.id) ? { ...n, read } : n)) })),
+        setRead: (ids, read) => {
+          const changed = get().notifications.filter((n) => ids.includes(n.id) && n.read !== read).map((n) => n.id)
+          if (!changed.length) return
+          const mark = (value: boolean) => set((s) => ({ notifications: s.notifications.map((n) => (changed.includes(n.id) ? { ...n, read: value } : n)) }))
+          mark(read)
+          commit(() => mark(!read), cityData.markRead(changed, read))
+        },
 
         submitReport: async (draft) => {
           const { settings } = usePlatform.getState()
           if (paused(draft.authorId) || !settings.newReports) throw new Error('This account cannot send reports right now')
-          // Administrators decide how sure the AI has to be before a department sees a report unchecked.
-          const { triage } = draft
-          const unsure = triage && triage.verdict === 'clear' && triage.confidence < settings.sure
-          const report = await cityData.submitReport(unsure ? { ...draft, triage: { ...triage, verdict: 'review' } } : draft)
+          const report = await cityData.submitReport(askWhenUnsure(draft, settings.sure))
           set((s) => {
             const mine = s.engagement[report.authorId] ?? emptyEngagement
             return {
@@ -156,7 +164,7 @@ export const useCommunity = create<CommunityState>()(
 
         answerResolution: (reportId, fixed, note) => {
           const report = get().reports.find((r) => r.id === reportId)
-          if (!report || report.status !== 'resolved' || report.authorId !== viewerIdOf(useSession.getState())) return
+          if (!report || !mayAnswer(report, viewerIdOf(useSession.getState()))) return
           const event: StatusEvent = { id: crypto.randomUUID(), status: fixed ? 'confirmed' : 'assigned', at: Date.now(), by: 'citizen', note: note?.trim() || undefined }
           applyStatus(reportId, event)
           commit(() => set((s) => ({ reports: s.reports.map((r) => (r.id === reportId ? report : r)) })), cityData.answerResolution(report, event))
@@ -165,9 +173,7 @@ export const useCommunity = create<CommunityState>()(
         moveReport: (reportId, { status, note, media, passedTo }) => {
           const official = officialNow()
           const report = get().reports.find((r) => r.id === reportId)
-          if (!official || !report || official.departmentId !== report.departmentId || isHeld(report) || !mayMove(report.status, status)) return false
-          // Going back to "under review" only ever means another department looks at it.
-          if ((status === 'under_review') !== Boolean(passedTo) || passedTo === report.departmentId) return false
+          if (!official || !report || !mayHandle(report, official.departmentId, { status, passedTo })) return false
           const event: StatusEvent = { id: crypto.randomUUID(), status, at: Date.now(), by: report.departmentId, note: note?.trim() || undefined, media, passedTo }
           applyStatus(reportId, event)
           commit(() => set((s) => ({ reports: s.reports.map((r) => (r.id === reportId ? report : r)) })), cityData.moveReport(report, event, followersOf(reportId)))

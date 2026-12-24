@@ -1,8 +1,9 @@
 import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
-import { admins } from '@/data/platform'
+import { auth, staffAuth } from '@/data/auth'
 import type { Role } from '@/domain/types'
 import { usePlatform } from './platform'
+import { toast } from './toast'
 
 /** A staff session ends by itself, so a shared desk is never left open overnight. Administrators set how long it lasts. */
 export const staffSession = () => usePlatform.getState().settings.staffHours * 3_600_000
@@ -32,6 +33,11 @@ interface SessionState {
   signOutStaff: () => void
 }
 
+/** The screen lets go at once. If the session could not be ended where it is kept, the person has to know. */
+const endSession = (end: () => Promise<void>) => {
+  end().catch(() => toast.error('You may still be signed in', 'We could not reach the platform. Check your connection.', { label: 'Try again', onClick: () => endSession(end) }))
+}
+
 const known: Role[] = ['citizen', 'official', 'admin']
 
 export const useSession = create<SessionState>()(
@@ -45,11 +51,17 @@ export const useSession = create<SessionState>()(
       staffSince: 0,
       setRole: (role) => set({ role }),
       signIn: (accountId) => set({ role: 'citizen', accountId, guest: false }),
-      signOut: () => set({ accountId: null, guest: false }),
+      signOut: () => {
+        set({ accountId: null, guest: false })
+        endSession(auth.signOut)
+      },
       browseAsGuest: () => set({ role: 'citizen', accountId: null, guest: true }),
       signInStaff: (officialId) => set({ role: 'official', officialId, staffSince: Date.now() }),
       signInAdmin: (adminId) => set({ role: 'admin', adminId, staffSince: Date.now() }),
-      signOutStaff: () => set((s) => (s.role === 'admin' ? { adminId: null } : { officialId: null })),
+      signOutStaff: () => {
+        set((s) => (s.role === 'admin' ? { adminId: null } : { officialId: null }))
+        endSession(staffAuth.signOut)
+      },
     }),
     {
       name: 'citypulse.session',
@@ -70,8 +82,3 @@ export const useViewerId = () => useSession(viewerIdOf)
 export const officialIdOf = (s: Pick<SessionState, 'role' | 'officialId' | 'staffSince'>, now = Date.now()) => (s.role === 'official' && now - s.staffSince < staffSession() ? s.officialId : null)
 /** The administrator at work right now, on the same terms. */
 export const adminIdOf = (s: Pick<SessionState, 'role' | 'adminId' | 'staffSince'>, now = Date.now()) => (s.role === 'admin' && now - s.staffSince < staffSession() ? s.adminId : null)
-export function useAdminPerson() {
-  const id = useSession((s) => adminIdOf(s))
-  return admins.find((a) => a.id === id) ?? null
-}
-export const adminNow = () => admins.find((a) => a.id === adminIdOf(useSession.getState())) ?? null

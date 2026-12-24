@@ -211,7 +211,14 @@ export const useCommunity = create<CommunityState>()(
         },
 
         receive: (event) => {
-          if (event.type === 'field' || event.type === 'flag') return
+          if (event.type === 'counts') return set((s) => ({ reports: s.reports.map((r) => (r.id === event.reportId ? { ...r, confirmCount: event.confirmCount, followerCount: event.followerCount } : r)) }))
+          if (event.type === 'report') {
+            return set((s) => (s.reports.some((r) => r.id === event.report.id) ? s : {
+              reports: [event.report, ...s.reports],
+              citizens: [...s.citizens, ...event.people.filter((p) => !s.citizens.some((c) => c.id === p.id))],
+            }))
+          }
+          if (!['status', 'confirmed', 'comment', 'notification'].includes(event.type)) return
           if (event.type === 'status') return applyStatus(event.reportId, event.event)
           if (event.type === 'confirmed') return applyToggle(event.citizenId, 'confirm', event.reportId, true)
           if (event.type === 'comment') {
@@ -219,6 +226,7 @@ export const useCommunity = create<CommunityState>()(
             set((s) => ({ comments: [...s.comments, event.comment] }))
             return
           }
+          if (event.type !== 'notification') return
           const { notification } = event
           const recipient = get().citizens.find((c) => c.id === notification.recipientId)
           if (!recipient || !wantsNotification(recipient.alerts, notification.kind)) return

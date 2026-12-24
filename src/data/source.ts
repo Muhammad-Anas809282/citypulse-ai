@@ -17,7 +17,7 @@ import { areas, categories, departments, personas, sampleReports, type SampleRep
 import { simulatedEvent } from './lifecycle'
 import type { OperationsSnapshot } from './operations'
 import { admins, type PlatformSnapshot } from './platform'
-import { refusing } from './refusing'
+import { createLiveCityData } from './live'
 import { officials } from './staff'
 
 export type EngagementAction = 'confirm' | 'save' | 'follow' | 'helpful'
@@ -330,5 +330,4 @@ function createMockCityData(): CityDataSource {
   }
 }
 
-/** A live build has no server to ask yet, so it refuses. It never falls back to invented data. */
-export const cityData: CityDataSource = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<CityDataSource>({ resumeReview: () => undefined, subscribe: () => () => undefined }) : createMockCityData()
+export const cityData: CityDataSource = import.meta.env.VITE_DATA_MODE === 'live' ? createLiveCityData() : createMockCityData()

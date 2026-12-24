@@ -241,7 +241,7 @@ export interface Flag {
   decision?: { kept: boolean; by: string; at: number; note?: string }
 }
 
-/** Pushed by the server. The mock emits these on a timer; Socket.IO will emit the same shapes. */
+/** Pushed by the server. The mock emits the first six on a timer. */
 export type CommunityEvent =
   | { type: 'comment'; comment: Comment }
   | { type: 'notification'; notification: AppNotification }
@@ -251,3 +251,11 @@ export type CommunityEvent =
   | { type: 'field'; reportId: string; officerId: string; body: string; at: number }
   /** The AI, or a neighbour, asks a moderator to look at something. */
   | { type: 'flag'; flag: Flag }
+  /** A new report that everyone may see, or a held one for its author, with whoever wrote it. */
+  | { type: 'report'; report: Report; people: Citizen[] }
+  /** The totals after someone confirmed or followed. Never says who. */
+  | { type: 'counts'; reportId: string; confirmCount: number; followerCount: number }
+  /** Something everyone works with has changed. Load it again. */
+  | { type: 'changed'; what: 'platform' | 'city' | 'directory' }
+  /** This person may no longer be here. */
+  | { type: 'access-ended' }

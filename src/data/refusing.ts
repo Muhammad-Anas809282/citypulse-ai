@@ -1,4 +1,4 @@
-/** What every door of a live build answers until a server stands behind it. */
+/** What a door of a live build answers while nobody has built what stands behind it. */
 export class NoServer extends Error {
   constructor(call: string) {
     super(`There is no server yet, so “${call}” cannot be answered.`)

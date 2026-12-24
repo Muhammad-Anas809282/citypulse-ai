@@ -53,5 +53,5 @@ export default defineConfig({
   },
   server: { port: 5180, strictPort: true },
   // Some tests wait for the simulated server's real delays, which take longer on a busy computer.
-  test: { testTimeout: 15_000 },
+  test: { testTimeout: 15_000, include: ['tests/**/*.test.ts'] },
 })

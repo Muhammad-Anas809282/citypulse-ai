@@ -1,6 +1,7 @@
 node_modules
 dist
 *.local
+.files
 .env
 .env.*
 !.env.example

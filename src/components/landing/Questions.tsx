@@ -1,6 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router'
 import { aboutPath } from '@/config/public'
+import { isLive } from '@/lib/mode'
 import { Reveal } from '../motion/Reveal'
 import { Accordion, Button } from '../ui'
 import { Column, Part } from './parts'
@@ -23,7 +24,7 @@ export function Questions() {
           <p className="mt-5 max-w-sm text-lead text-ink-2">What is real here, what is not, and what happens to the things you write.</p>
           <Button asChild variant="secondary" trailingIcon={ArrowRight} className="mt-7"><Link to={aboutPath}>About this demo</Link></Button>
         </Reveal>
-        <Reveal from="right" className="border-y border-line [&_button]:min-h-16 [&_button]:text-h3"><Accordion items={answers} /></Reveal>
+        <Reveal from="right" className="border-y border-line [&_button]:min-h-16 [&_button]:text-h3"><Accordion items={answers.filter((a) => !isLive || (a.id !== 'ai' && a.id !== 'data'))} /></Reveal>
       </Column>
     </Part>
   )

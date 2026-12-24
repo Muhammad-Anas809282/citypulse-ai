@@ -5,6 +5,7 @@ import { samples } from '@/data/samples'
 import { BODY_MAX, bodyProblem, MEDIA_MAX } from '@/domain/reporting'
 import type { MediaAsset } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { ease } from '@/lib/motion'
 import { useDraft } from '@/store/draft'
 import { isUrdu } from '../community/UserText'
@@ -60,12 +61,12 @@ function MediaPicker() {
 
   const drop = (e: DragEvent) => { e.preventDefault(); setOver(false); void add([...e.dataTransfer.files]) }
   const input = (ref: typeof choose, capture?: 'environment') => (
-    <input ref={ref} type="file" accept="image/*,video/*" capture={capture} multiple={!capture} tabIndex={-1} aria-hidden className="hidden" onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = '' }} />
+    <input ref={ref} type="file" accept={isLive ? 'image/*' : 'image/*,video/*'} capture={capture} multiple={!capture} tabIndex={-1} aria-hidden className="hidden" onChange={(e) => { void add([...(e.target.files ?? [])]); e.target.value = '' }} />
   )
   const buttons = (
     <div className="flex flex-wrap justify-center gap-2">
       <Button variant="primary" icon={Camera} className="hidden pointer-coarse:inline-flex" onClick={() => camera.current?.click()}>Take a photo</Button>
-      <Button variant="secondary" icon={ImagePlus} loading={busy} onClick={() => choose.current?.click()}>{media.length ? 'Add another' : 'Choose photo or video'}</Button>
+      <Button variant="secondary" icon={ImagePlus} loading={busy} onClick={() => choose.current?.click()}>{media.length ? 'Add another' : isLive ? 'Choose a photo' : 'Choose photo or video'}</Button>
     </div>
   )
   return (
@@ -75,7 +76,7 @@ function MediaPicker() {
         <div className={cn('grid min-h-60 place-content-center justify-items-center gap-1 rounded-lg border-2 border-dashed border-line-strong bg-canvas p-6 text-center transition-[background-color,border-color] duration-150', over && 'border-primary bg-primary-soft')}>
           {busy ? <LoaderCircle size={32} aria-hidden className="animate-spin text-primary [animation-duration:600ms]" /> : <Camera size={32} strokeWidth={1.6} aria-hidden className={cn('text-primary transition-transform duration-200 ease-out', over && '-translate-y-1.5')} />}
           <h2 className="mt-3 text-h3">{over ? 'Drop to add' : 'Show us the problem'}</h2>
-          <p className="mb-4 max-w-sm text-body text-ink-2">Up to {MEDIA_MAX} photos or short videos. <span className="pointer-coarse:hidden">You can also drop them here, paste one, or carry on without.</span><span className="hidden pointer-coarse:inline">You can also carry on without.</span></p>
+          <p className="mb-4 max-w-sm text-body text-ink-2">Up to {MEDIA_MAX} photos{!isLive && ' or short videos'}. <span className="pointer-coarse:hidden">You can also drop them here, paste one, or carry on without.</span><span className="hidden pointer-coarse:inline">You can also carry on without.</span></p>
           {buttons}
         </div>
       ) : (
@@ -127,7 +128,7 @@ export function EvidenceStep({ onNext }: { onNext: () => void }) {
     field.current?.querySelector('textarea')?.focus()
   }
   return (
-    <WizardBody aside={<Samples />} onNext={next}>
+    <WizardBody aside={!isLive && <Samples />} onNext={next}>
       <Card className="grid gap-6 sm:p-6">
         <MediaPicker />
         <div ref={field}>

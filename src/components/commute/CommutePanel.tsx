@@ -3,6 +3,7 @@ import { useEffect } from 'react'
 import { useNavigate } from 'react-router'
 import { checkCommutes } from '@/app/commuteWatch'
 import { signInDemo } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { commuteIcon, modeText } from '@/config/travel'
 import { commuteAlert } from '@/data/commuteAlerts'
 import { formatMinutes, nextDeparture, shortPlace, worryOf, type Commute, type CommuteCheck, type Weekday } from '@/domain/commute'
@@ -115,7 +116,7 @@ function CommuteCard({ commute, onEdit, onOpen }: { commute: Commute; onEdit: ()
 export function SignInFirst({ title, children }: { title: string; children: string }) {
   const navigate = useNavigate()
   return (
-    <EmptyState icon={LogIn} title={title} action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={() => navigate(`/sign-in?next=${encodeURIComponent(commutePath())}`)}>Sign in or join</Button><Button variant="secondary" onClick={signInDemo}>Continue as Ayesha</Button></div>}>
+    <EmptyState icon={LogIn} title={title} action={<div className="flex flex-wrap justify-center gap-2"><Button onClick={() => navigate(`/sign-in?next=${encodeURIComponent(commutePath())}`)}>Sign in or join</Button>{!isLive && <Button variant="secondary" onClick={signInDemo}>Continue as Ayesha</Button>}</div>}>
       {children}
     </EmptyState>
   )

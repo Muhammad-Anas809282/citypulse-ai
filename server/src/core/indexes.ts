@@ -26,7 +26,8 @@ export const indexes: Partial<Record<Name, IndexDescription[]>> = {
   comments: [{ key: { reportId: 1, createdAt: 1 } }, { key: { authorId: 1, createdAt: -1 } }],
   engagements: [{ key: { citizenId: 1, action: 1, targetId: 1 }, unique: true }, { key: { targetId: 1, action: 1 } }],
   notifications: [{ key: { recipientId: 1, createdAt: -1 } }, { key: { recipientId: 1 }, partialFilterExpression: { read: false }, name: 'unread' }],
-  media: [soon, { key: { reportId: 1 } }, { key: { ownerId: 1 } }],
+  // No expiry: `sweepMedia` removes the file first and the row after, so a file is never left behind unseen.
+  media: [{ key: { reportId: 1 } }, { key: { ownerId: 1 } }],
   departments: [{ key: { shortName: 1 }, unique: true, collation: { locale: 'en', strength: 2 } }],
   categories: [{ key: { departmentId: 1 } }],
   workOrders: [{ key: { reportId: 1, departmentId: 1 }, unique: true }, { key: { officerId: 1, plannedFor: 1 } }, { key: { departmentId: 1 } }],

@@ -7,6 +7,7 @@ import type { CityDataSource } from '@/data/source'
 import { useCityData } from '@/data/useCityData'
 import type { Role } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { useHeartbeat } from '@/store/heartbeat'
 import { useViewer } from '@/store/community'
 import { useAdminPerson, useDepartment, useOfficial } from '@/store/directory'
@@ -15,7 +16,7 @@ import { staffSignInPath } from '../department/paths'
 import { Avatar } from '../ui/Avatar'
 import { useRoleSwitch } from './useRoleSwitch'
 
-const allPersonas = (source: CityDataSource) => Promise.all(roles.map((role) => source.getPersona(role)))
+const allPersonas = (source: CityDataSource) => Promise.all((isLive ? [] : roles).map((role) => source.getPersona(role)))
 
 export function RoleSwitcher({ collapsed }: { collapsed?: boolean }) {
   const { role, signOut, signOutStaff } = useSession()
@@ -36,7 +37,7 @@ export function RoleSwitcher({ collapsed }: { collapsed?: boolean }) {
   return (
     <DropdownMenu.Root>
       <DropdownMenu.Trigger
-        aria-label={`Demo account: ${name}, ${subtitle}. Switch role`}
+        aria-label={isLive ? `Account: ${name}, ${subtitle}` : `Demo account: ${name}, ${subtitle}. Switch role`}
         className={cn('flex w-full items-center gap-3 rounded-md p-2 text-left transition-colors duration-150 hover:bg-side-raised focus-visible:outline-side-accent data-[state=open]:bg-side-raised', collapsed && 'justify-center')}
       >
         <Avatar name={name} className="bg-side-accent text-side" />
@@ -52,7 +53,7 @@ export function RoleSwitcher({ collapsed }: { collapsed?: boolean }) {
       </DropdownMenu.Trigger>
       <DropdownMenu.Portal>
         <DropdownMenu.Content side="top" align="start" sideOffset={8} collisionPadding={12} className="layer-pop z-60 w-76 rounded-lg border border-line bg-surface p-1.5 shadow-float">
-          <DropdownMenu.Label className="px-2.5 pt-1.5 pb-2 text-small text-ink-3">View the platform as. These are fictional demo accounts.</DropdownMenu.Label>
+          {!isLive && <DropdownMenu.Label className="px-2.5 pt-1.5 pb-2 text-small text-ink-3">View the platform as. These are fictional demo accounts.</DropdownMenu.Label>}
           <DropdownMenu.RadioGroup value={guest ? '' : role} onValueChange={(v) => switchRole(v as Role)}>
             {personas?.map((p) => ({ ...p, ...own(p.role) })).map((p) => (
               <DropdownMenu.RadioItem key={p.id} value={p.role} className="flex items-center gap-3 rounded-md p-2.5 outline-none data-[highlighted]:bg-hover">
@@ -65,7 +66,7 @@ export function RoleSwitcher({ collapsed }: { collapsed?: boolean }) {
               </DropdownMenu.RadioItem>
             ))}
           </DropdownMenu.RadioGroup>
-          <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
+          {!isLive && <DropdownMenu.Separator className="my-1.5 h-px bg-line" />}
           <DropdownMenu.Item onSelect={() => navigate(demoPath)} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-body font-semibold outline-none data-[highlighted]:bg-hover"><CirclePlay size={18} aria-hidden className="text-ink-3" />Guided demo</DropdownMenu.Item>
           <DropdownMenu.Item onSelect={() => navigate('/')} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-body font-semibold outline-none data-[highlighted]:bg-hover"><Globe size={18} aria-hidden className="text-ink-3" />Public website</DropdownMenu.Item>
           <DropdownMenu.CheckboxItem checked={!still} onCheckedChange={(moving) => setStill(!moving)} onSelect={(e) => e.preventDefault()} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-body font-semibold outline-none data-[highlighted]:bg-hover motion-reduce:hidden">

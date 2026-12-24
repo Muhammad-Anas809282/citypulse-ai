@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { cityData } from '@/data/source'
 import type { RoadSignal } from '@/domain/city'
+import { noteLoss, reasonOf, serverSide } from './keep'
 import { toast } from './toast'
 
 interface NoticesState {
@@ -23,9 +24,10 @@ export const useNotices = create<NoticesState>()(
       const change = (id: string, notice: RoadSignal | undefined, send: () => Promise<void>) => {
         const before = get().items.find((n) => n.id === id)
         show(id, notice)
-        send().catch(() => {
+        send().catch((error: unknown) => {
           show(id, before)
-          toast.error('Drivers were not told', 'The road notice did not save. Check your connection and try again.')
+          noteLoss(error)
+          toast.error('Drivers were not told', reasonOf(error, 'The road notice did not save. Check your connection and try again.'))
         })
       }
       return {
@@ -35,7 +37,7 @@ export const useNotices = create<NoticesState>()(
         clear: () => set({ items: [] }),
       }
     },
-    { name: 'citypulse.notices' },
+    { ...serverSide, name: 'citypulse.notices' },
   ),
 )
 

@@ -1,5 +1,6 @@
 import { useNavigate, useLocation } from 'react-router'
 import { signInDemo } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { useUi } from '@/store/ui'
 import { Button, Dialog } from '../ui'
 
@@ -17,7 +18,7 @@ export function SignInPrompt() {
       description="Each person counts once, so departments can trust the numbers. You will come back to this page."
       footer={
         <>
-          <Button variant="secondary" onClick={() => { close(); signInDemo() }}>Use the demo account</Button>
+          {!isLive && <Button variant="secondary" onClick={() => { close(); signInDemo() }}>Use the demo account</Button>}
           <Button onClick={() => { close(); navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`) }}>Sign in</Button>
         </>
       }

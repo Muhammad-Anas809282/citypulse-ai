@@ -3,6 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router'
 import { signInDemo, signInDemoAdmin, signInDemoOfficial } from '@/app/demo'
 import { locate } from '@/config/navigation'
 import { can } from '@/domain/access'
+import { isLive } from '@/lib/mode'
 import { cn } from '@/lib/cn'
 import { useSession } from '@/store/session'
 import { Reveal } from '../motion/Reveal'
@@ -51,6 +52,11 @@ export function EnterLink({ to, onClick, ...props }: ComponentProps<typeof Link>
 /** Opens a fictional person's own screen, with nobody having to sign in. */
 export function useDemoDoor() {
   const navigate = useNavigate()
+  // A live build has no fictional people, so a desk asks for its own sign-in.
+  if (isLive) {
+    const desk = () => void navigate('/staff/sign-in')
+    return { citizen: () => void navigate('/citizen/feed'), department: desk, admin: desk }
+  }
   return {
     citizen: () => { signInDemo(); void navigate('/citizen/feed') },
     department: (to = '/department/overview') => { signInDemoOfficial(); void navigate(to) },

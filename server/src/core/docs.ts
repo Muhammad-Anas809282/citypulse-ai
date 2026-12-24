@@ -59,8 +59,6 @@ export interface MediaDoc {
   /** The report or proof it belongs to. */
   reportId: string | null
   at: number
-  /** Forgotten a day after an upload that nobody used. Absent once it belongs to a report. */
-  expiresAt?: Date
 }
 export type SignalDoc = Stored<CitySignal> & { source: string }
 export type NoticeDoc = Stored<RoadSignal> & { departmentId: DepartmentId; takenDownAt: number | null }

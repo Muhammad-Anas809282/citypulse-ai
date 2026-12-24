@@ -6,6 +6,7 @@ import { AnimatePresence, motion } from 'motion/react'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Link } from 'react-router'
 import { demoPath } from '@/config/public'
+import { isLive } from '@/lib/mode'
 import { pulseSources } from '@/domain/showcase'
 import { isOpen } from '@/domain/community'
 import type { Report } from '@/domain/types'
@@ -145,7 +146,7 @@ export function Hero() {
             <Button asChild size="lg" variant="secondary" icon={Map} className="bg-harbour max-sm:gap-2 max-sm:px-2.5"><EnterLink to="/citizen/map"><span className="sm:hidden">City map</span><span className="max-sm:hidden">Open the city map</span></EnterLink></Button>
             <Button asChild size="lg" variant="ghost" icon={Play} className="-ml-4 max-sm:ml-0 max-sm:border max-sm:border-line-strong max-sm:gap-2 max-sm:bg-harbour max-sm:px-2.5 max-sm:text-ink"><Link to={demoPath}><span className="sm:hidden">3-minute demo</span><span className="max-sm:hidden">Watch the 3-minute demo</span></Link></Button>
           </div>
-          <p className="mt-8 text-small text-ink-3">A demonstration. The roads are real, the people and reports are fictional.</p>
+          {!isLive && <p className="mt-8 text-small text-ink-3">A demonstration. The roads are real, the people and reports are fictional.</p>}
         </div>
       </div>
 

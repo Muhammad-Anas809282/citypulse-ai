@@ -1,9 +1,11 @@
 import { useMemo } from 'react'
 import { create } from 'zustand'
-import { persist } from 'zustand/middleware'
+import { createJSONStorage, persist } from 'zustand/middleware'
 import type { TravelSnapshot } from '@/data/commutes'
 import { cityData } from '@/data/source'
 import { type ActiveJourney, type Commute, type CommuteCheck, type Journey, type Place } from '@/domain/commute'
+import { isLive } from '@/lib/mode'
+import { noteLoss, reasonOf } from './keep'
 import { useSession, viewerIdOf } from './session'
 import { toast } from './toast'
 
@@ -44,14 +46,19 @@ export const useTravel = create<TravelState>()(
     (set, get) => {
       /** Shows the change at once, then undoes it if the server refuses. */
       const commit = (undo: () => void, send: Promise<void>) => {
-        send.catch(() => {
+        send.catch((error: unknown) => {
           undo()
-          toast.error('That did not save', 'Check your connection and try again.')
+          noteLoss(error)
+          toast.error('That did not save', reasonOf(error, 'Check your connection and try again.'))
         })
       }
+      let turn = 0
       const fetchAll = async () => {
+        const mine = ++turn
         try {
-          set({ ...(await cityData.loadTravel()), ...fresh, status: 'ready' })
+          const all = await cityData.loadTravel()
+          // The server does not know about the trip under way, so in a live build it stays.
+          if (mine === turn) set({ ...all, ...(!isLive && fresh), status: 'ready' })
         } catch {
           set({ status: 'error' })
         }
@@ -118,7 +125,9 @@ export const useTravel = create<TravelState>()(
     {
       name: 'citypulse.travel',
       version: 1,
-      partialize: ({ commutes, journeys, recents, active, alertedAt, status }) => ({ commutes, journeys, recents, active, alertedAt, status: status === 'ready' ? ('ready' as const) : ('idle' as const) }),
+      // A live build keeps only the trip under way, and only for this tab: it says where someone is going.
+      ...(isLive && { storage: createJSONStorage(() => window.sessionStorage) }),
+      partialize: ({ commutes, journeys, recents, active, alertedAt, status }) => (isLive ? { recents, active } as never : { commutes, journeys, recents, active, alertedAt, status: status === 'ready' ? ('ready' as const) : ('idle' as const) }),
     },
   ),
 )

@@ -1,8 +1,9 @@
 import { Check, Circle, Diamond, OctagonAlert, Sparkles, TriangleAlert, X, type LucideIcon } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { Children, type ReactNode } from 'react'
 import { severityMeta, statusMeta } from '@/domain/report'
 import type { ReportStatus, Severity } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 
 export type Tone = 'neutral' | 'primary' | 'ai' | 'success' | 'info' | Severity
 
@@ -75,12 +76,15 @@ export const StatusBadge = ({ status }: { status: ReportStatus }) => (
   </span>
 )
 
+/** A live build simulates nothing, so its tags leave that word out. */
+const unsimulated = (children: ReactNode) => Children.map(children, (c) => (typeof c === 'string' ? c.replace(/^Simulated (.)/, (_, first: string) => first.toUpperCase()) : c))
+
 /** Goes on anything a model would produce. In the demo every AI result is simulated, and says so. */
 export const AiTag = ({ children = 'Simulated AI' }: { children?: ReactNode }) => (
-  <Badge tone="ai" icon={Sparkles}>{children}</Badge>
+  <Badge tone="ai" icon={Sparkles}>{isLive ? unsimulated(children) : children}</Badge>
 )
 
-/** Goes on mock city information. */
-export const DemoTag = ({ children = 'Demo data' }: { children?: ReactNode }) => (
+/** Goes on mock city information, of which a live build has none. */
+export const DemoTag = ({ children = 'Demo data' }: { children?: ReactNode }) => (isLive ? null :
   <span className="inline-flex h-6 items-center rounded-sm border border-dashed border-line-strong px-2 text-caption font-semibold whitespace-nowrap text-ink-2">{children}</span>
 )

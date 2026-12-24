@@ -2,6 +2,7 @@ import { LogOut, Pencil, RotateCcw } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { resetDemo } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { AccountOnly } from '@/components/community/AccountOnly'
 import { ProfileView } from '@/components/community/ProfileView'
 import { Reveal } from '@/components/motion/Reveal'
@@ -92,12 +93,12 @@ function Settings({ viewer }: { viewer: Citizen }) {
       </Reveal>
       <Reveal from="below" className="flex flex-wrap gap-2">
         <Button variant="secondary" icon={LogOut} onClick={() => { signOut(); navigate('/sign-in') }}>Sign out</Button>
-        <Dialog
+        {!isLive && <Dialog
           trigger={<Button variant="ghost" icon={RotateCcw} loading={resetting}>Reset demo data</Button>}
           title="Reset demo data?"
           description="Your reports, comments, confirmations and any accounts you made in this browser are removed. This cannot be undone."
           footer={<><DialogClose><Button variant="ghost">Keep everything</Button></DialogClose><DialogClose><Button variant="danger" onClick={reset}>Reset demo data</Button></DialogClose></>}
-        />
+        />}
       </Reveal>
     </div>
   )

@@ -10,6 +10,7 @@ import { Alert, Button, Card, CardHeader, DemoTag, EmptyState, SearchInput, Segm
 import { brokenAt, filterAudit, workEntries, type AuditArea, type AuditEntry } from '@/domain/audit'
 import { toCsv } from '@/domain/performance'
 import { isToday } from '@/lib/time'
+import { isLive } from '@/lib/mode'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
@@ -35,7 +36,7 @@ function Seal({ log }: { log: AuditEntry[] }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" icon={result && !result.broken ? ShieldCheck : BadgeCheck} onClick={() => setResult({ broken: brokenAt(log), tried: false })}>Check the log</Button><Button size="sm" variant="ghost" icon={middle ? FlaskConical : ShieldAlert} onClick={tamper}>Try to change one</Button></div>
-      <p className="mt-3 text-small text-ink-3">A demo of the idea. A real log is sealed and stored on a server that nobody here can edit.</p>
+      {!isLive && <p className="mt-3 text-small text-ink-3">A demo of the idea. A real log is sealed and stored on a server that nobody here can edit.</p>}
     </Card>
   )
 }

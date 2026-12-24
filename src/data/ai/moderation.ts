@@ -1,7 +1,7 @@
 import { privateDetailIn } from '@/domain/community'
 import type { FlagReason } from '@/domain/types'
 import { insults, offTopicWords } from './lexicon'
-import { wordsIn } from './triage'
+import { wordsIn } from './reportReading'
 
 /** Simulated reading of a comment. Null when nothing is wrong with it. It only ever asks a person to look. */
 export function readComment(body: string): { reason: FlagReason; words: string[]; confidence: number } | null {

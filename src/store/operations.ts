@@ -6,8 +6,10 @@ import { cityData } from '@/data/source'
 import { newOrder, orderFor, stageOf, type WorkNote, type WorkOrder } from '@/domain/operations'
 import type { JobRecord } from '@/domain/performance'
 import type { CommunityEvent, DepartmentId, MediaAsset, Report } from '@/domain/types'
+import { isLive } from '@/lib/mode'
 import { useCommunity } from './community'
 import { officialNow } from './directory'
+import { noteLoss, reasonOf, serverSide } from './keep'
 import { toast } from './toast'
 
 /** Who goes, when, and what they are told. */
@@ -50,9 +52,10 @@ export const useOperations = create<OperationsState>()(
     (set, get) => {
       /** Shows the change at once, then undoes it if the server refuses. */
       const commit = (undo: () => void, send: Promise<void>) => {
-        send.catch(() => {
+        send.catch((error: unknown) => {
           undo()
-          toast.error('That did not save', 'Check your connection and try again.')
+          noteLoss(error)
+          toast.error('That did not save', reasonOf(error, 'Check your connection and try again.'))
         })
       }
       /** Changes one work order, making it first if the report has none yet. */
@@ -74,11 +77,16 @@ export const useOperations = create<OperationsState>()(
       }
       const officerName = (id: string) => get().officers.find((o) => o.id === id)?.name ?? 'an officer'
 
+      let turn = 0
       const fetchAll = async () => {
+        const mine = ++turn
         try {
-          set({ ...(await cityData.loadOperations(useCommunity.getState().reports)), seen: {}, status: 'ready' })
+          const all = await cityData.loadOperations(useCommunity.getState().reports)
+          // A server also says when this desk last looked. The demo starts with nothing seen.
+          if (mine === turn) set({ seen: {}, ...all, status: 'ready' })
         } catch {
-          set({ status: 'error' })
+          // In a live build, what is on screen is still the best there is.
+          if (!isLive || get().status !== 'ready') set({ status: 'error' })
         }
       }
       return {
@@ -143,7 +151,7 @@ export const useOperations = create<OperationsState>()(
           const desk = mine(reportId)
           if (!desk || desk.report.status !== 'resolved') return
           change(desk.report, ({ log }) => ({ remindedAt: Date.now(), log: [...log, line(desk.official.name, 'Asked the citizen for an answer.')] }))
-          cityData.remindAuthor(desk.report).catch(() => toast.error('The reminder did not go out', 'Check your connection and try again.'))
+          cityData.remindAuthor(desk.report).catch((error: unknown) => toast.error('The reminder did not go out', reasonOf(error, 'Check your connection and try again.')))
         },
         setShift: (officerId, onShift) => {
           const officer = get().officers.find((o) => o.id === officerId)
@@ -177,6 +185,7 @@ export const useOperations = create<OperationsState>()(
       }
     },
     {
+      ...serverSide,
       name: 'citypulse.operations',
       version: 1,
       partialize: ({ officers, orders, seen, status }) => ({ officers, orders, seen, status: status === 'ready' ? ('ready' as const) : ('idle' as const) }),

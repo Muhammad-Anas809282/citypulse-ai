@@ -15,6 +15,7 @@ import { askForecast } from '@/data/ai/readings/forecast'
 import { districtName, type DistrictId } from '@/domain/city'
 import { agreement, agreementByWeek, atThreshold, calibration, calibrationGap, findClusters, holdQuality, mixUps, runOf } from '@/domain/intelligence'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { useReading } from '@/lib/useReading'
 import { saveSettings } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
@@ -179,7 +180,7 @@ function Screen() {
   const view = params.get('view') === 'model' ? 'model' : 'city'
   return (
     <>
-      <PageHeader title="AI intelligence" description={view === 'city' ? 'What the reports say when they are read together.' : 'How often people agree with the AI, and where it goes wrong.'} aside={<div className="flex flex-wrap items-center gap-3"><DemoTag /><AiTag>All AI here is simulated</AiTag></div>} />
+      <PageHeader title="AI intelligence" description={view === 'city' ? 'What the reports say when they are read together.' : 'How often people agree with the AI, and where it goes wrong.'} aside={<div className="flex flex-wrap items-center gap-3"><DemoTag />{!isLive && <AiTag>All AI here is simulated</AiTag>}</div>} />
       <div className="mb-5"><Segmented label="View" options={[{ value: 'city', label: 'The city', icon: MapPin }, { value: 'model', label: 'The model', icon: Sparkles }]} value={view} onValueChange={(v) => setParams(v === 'model' ? { view: v } : {}, { replace: true, preventScrollReset: true })} /></div>
       {view === 'city' ? <CityView /> : <ModelView />}
     </>

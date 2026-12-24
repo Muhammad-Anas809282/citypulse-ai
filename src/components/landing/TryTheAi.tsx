@@ -7,6 +7,7 @@ import { samples } from '@/data/samples'
 import { BODY_MAX, BODY_MIN, type Triage } from '@/domain/reporting'
 import { can } from '@/domain/access'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { ease } from '@/lib/motion'
 import { useReading as useAnswer } from '@/lib/useReading'
 import { useDirectory } from '@/store/directory'
@@ -97,7 +98,7 @@ export function TryTheAi() {
         </div>
       </div>
       <div className="flex flex-col border-line bg-ai-soft/45 p-5 max-lg:border-t sm:p-8 lg:border-l" aria-live="polite" aria-busy={reading}>
-        <span className="self-start"><AiTag>Simulated AI, in this browser</AiTag></span>
+        <span className="self-start"><AiTag>{isLive ? 'AI' : 'Simulated AI, in this browser'}</AiTag></span>
         <div className="relative mt-5 min-h-56 flex-1">
           <AnimatePresence mode="wait" initial={false}>
             {triage && !reading ? (

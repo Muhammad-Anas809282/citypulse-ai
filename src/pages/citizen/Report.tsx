@@ -7,6 +7,7 @@ import { CheckStep } from '@/components/report/CheckStep'
 import { EvidenceStep } from '@/components/report/EvidenceStep'
 import { LocationStep } from '@/components/report/LocationStep'
 import { wizardPath } from '@/components/report/paths'
+import { isLive } from '@/lib/mode'
 import { PreviewStep } from '@/components/report/PreviewStep'
 import { WizardProgress } from '@/components/report/WizardFrame'
 import { Button, Dialog, DialogClose } from '@/components/ui'
@@ -17,7 +18,7 @@ import { useViewerId } from '@/store/session'
 const headings: Record<WizardStep, { title: string; description: string }> = {
   evidence: { title: 'What is wrong?', description: 'A photo and one or two sentences are enough. The rest is worked out for you.' },
   location: { title: 'Where is it?', description: 'Put the pin on the problem, then name something nearby that a driver would know.' },
-  check: { title: 'Check the details', description: 'A simulated AI reads your report and suggests who should fix it. You have the last word.' },
+  check: { title: 'Check the details', description: `${isLive ? 'The AI' : 'A simulated AI'} reads your report and suggests who should fix it. You have the last word.` },
   preview: { title: 'Ready to send?', description: 'This is exactly what neighbours and the department will see.' },
 }
 

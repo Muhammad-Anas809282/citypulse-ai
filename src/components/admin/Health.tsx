@@ -2,6 +2,7 @@ import { CircleAlert, CircleCheck, FlaskConical } from 'lucide-react'
 import { useMemo } from 'react'
 import { brokenAt } from '@/domain/audit'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { usePlatform } from '@/store/platform'
 import { Card, CardHeader } from '../ui'
 
@@ -60,5 +61,6 @@ export function ServiceList({ services }: { services: Service[] }) {
 
 export function Health() {
   const services = useServices()
+  if (isLive) return null
   return <Card><CardHeader title="Platform health" className="mb-1" /><ServiceList services={services.slice(0, 5)} /></Card>
 }

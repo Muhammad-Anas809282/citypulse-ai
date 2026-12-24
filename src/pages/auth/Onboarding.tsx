@@ -5,6 +5,7 @@ import { Navigate, useSearchParams } from 'react-router'
 import { Button, categoryIcon, ChipGroup, SeverityBadge, Switch } from '@/components/ui'
 import { buildFeed } from '@/domain/community'
 import type { AlertPreferences, CategoryId } from '@/domain/types'
+import { isLive } from '@/lib/mode'
 import { ease } from '@/lib/motion'
 import { safeNext } from '@/lib/nextPath'
 import { useCommunity, usePublicReports, useViewer } from '@/store/community'
@@ -33,7 +34,7 @@ function AreaPreview({ area }: { area: string | null }) {
           ))}
           {open.length === 0 && <li className="py-3 text-body text-side-ink-2">Nothing open here. You could be the first to report.</li>}
         </ul>
-        <p className="mt-4 text-small text-side-ink-2 max-lg:hidden">Demo data</p>
+        {!isLive && <p className="mt-4 text-small text-side-ink-2 max-lg:hidden">Demo data</p>}
       </motion.div>
     </AnimatePresence>
   )

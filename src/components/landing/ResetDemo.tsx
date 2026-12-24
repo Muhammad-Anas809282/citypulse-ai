@@ -1,6 +1,7 @@
 import { RotateCcw } from 'lucide-react'
 import { useState } from 'react'
 import { resetDemo } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { freshRun, useGuide } from '@/store/guide'
 import { toast } from '@/store/toast'
 import { Button, Dialog } from '../ui'
@@ -18,6 +19,7 @@ export function ResetDemo() {
     setOpen(false)
     toast.success('Demo data is back to the start', 'Everything added in this browser is gone.')
   }
+  if (isLive) return null
   return (
     <Dialog
       open={open}

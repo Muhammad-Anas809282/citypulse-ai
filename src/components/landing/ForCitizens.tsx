@@ -1,5 +1,6 @@
 import { ArrowRight, BellRing, Building2, EyeOff, Scale, type LucideIcon } from 'lucide-react'
 import { useMemo, type ReactNode } from 'react'
+import { isLive } from '@/lib/mode'
 import { useCommunity } from '@/store/community'
 import { useDirectory } from '@/store/directory'
 import { PersonAvatar, PersonName } from '../community/parts'
@@ -64,7 +65,7 @@ export function ForCitizens() {
         </ul>
         <Reveal from="below" className="mt-10 flex flex-wrap items-center gap-3">
           <Button asChild size="lg" trailingIcon={ArrowRight}><EnterLink to={wizardPath()}>Report a problem</EnterLink></Button>
-          <Button size="lg" variant="ghost" onClick={door.citizen} className="max-w-full shrink max-sm:h-auto max-sm:min-h-13 max-sm:px-4 max-sm:py-2 max-sm:whitespace-normal">Look around as Ayesha, a demo citizen</Button>
+          {!isLive && <Button size="lg" variant="ghost" onClick={door.citizen} className="max-w-full shrink max-sm:h-auto max-sm:min-h-13 max-sm:px-4 max-sm:py-2 max-sm:whitespace-normal">Look around as Ayesha, a demo citizen</Button>}
         </Reveal>
       </Column>
     </Part>

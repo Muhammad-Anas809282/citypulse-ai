@@ -15,6 +15,7 @@ import { isOpen } from '@/domain/community'
 import { needsDecision } from '@/domain/operations'
 import { figuresOf, shareText, spanOf, steps } from '@/domain/performance'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { usePublicReports } from '@/store/community'
 import { useDirectory } from '@/store/directory'
 
@@ -118,7 +119,7 @@ function Screen() {
         <div className="grid min-w-0 grid-cols-1 gap-5">
           <Reveal from="left">
             <Card padded={false} className="overflow-hidden">
-              <div className="flex items-start justify-between gap-4 px-4 pt-5 pb-3 sm:px-5"><div><h2 className="text-h2">Needs you first</h2><p className="text-small text-ink-3">Ranked by the simulated AI priority score.</p></div>{deciding.length > 0 && <Button asChild size="sm" variant="secondary" trailingIcon={ArrowRight}><Link to={queuePath()}>Open the queue</Link></Button>}</div>
+              <div className="flex items-start justify-between gap-4 px-4 pt-5 pb-3 sm:px-5"><div><h2 className="text-h2">Needs you first</h2><p className="text-small text-ink-3">Ranked by the {!isLive && 'simulated '}AI priority score.</p></div>{deciding.length > 0 && <Button asChild size="sm" variant="secondary" trailingIcon={ArrowRight}><Link to={queuePath()}>Open the queue</Link></Button>}</div>
               {deciding.length ? <ul className="divide-y divide-line border-t border-line">{deciding.slice(0, 5).map((j) => <JobRow key={j.report.id} job={j} />)}</ul> : <EmptyState icon={open.length ? CircleCheck : Inbox} title="You are up to date">New reports land here within seconds of being sent.</EmptyState>}
             </Card>
           </Reveal>

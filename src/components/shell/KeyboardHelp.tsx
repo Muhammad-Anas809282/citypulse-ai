@@ -1,5 +1,6 @@
 import { Fragment, useEffect } from 'react'
 import { shortcuts } from '@/config/shortcuts'
+import { isLive } from '@/lib/mode'
 import { useUi } from '@/store/ui'
 import { Dialog } from '../ui/Overlay'
 
@@ -20,7 +21,7 @@ export function KeyboardHelp() {
   return (
     <Dialog open={keysOpen} onOpenChange={setKeysOpen} title="Keyboard shortcuts" description="Every screen also works with Tab, Enter and Space alone.">
       <div className="grid gap-5 pb-5">
-        {shortcuts.map((g) => (
+        {shortcuts.filter((g) => !isLive || g.group !== 'Guided demo').map((g) => (
           <section key={g.group}>
             <h3 className="text-h3">{g.group}</h3>
             <dl className="mt-1 divide-y divide-line">

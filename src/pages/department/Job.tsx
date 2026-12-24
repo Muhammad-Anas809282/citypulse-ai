@@ -20,6 +20,7 @@ import { targetText } from '@/domain/report'
 import { useCommunity } from '@/store/community'
 import { useDirectory } from '@/store/directory'
 import { useSession } from '@/store/session'
+import { isLive } from '@/lib/mode'
 
 const PinMap = lazy(() => import('@/components/map/PinMap'))
 
@@ -27,7 +28,7 @@ const PinMap = lazy(() => import('@/components/map/PinMap'))
 function CitizenSide({ job }: { job: Job }) {
   const { accountId, setRole } = useSession()
   const navigate = useNavigate()
-  if (job.report.authorId !== accountId) return null
+  if (isLive || job.report.authorId !== accountId) return null
   return (
     <Card className="border-dashed border-line-strong bg-transparent">
       <DemoTag>Demo control</DemoTag>

@@ -1,15 +1,17 @@
 import { DEMO_CITIZEN_ID } from './community'
 import { departments } from './karachi'
 import type { Official } from '@/domain/operations'
+import type { Role } from '@/domain/types'
+import { askWhoIsHere, liveAuth, liveStaffAuth } from './live/account'
 import { admins } from './platform'
-import { refusing } from './refusing'
 import { officials } from './staff'
 
 /**
  * Simulated phone sign-in. No SMS is sent, no password exists, and numbers stay in this
- * browser. A real service (a code by email or SMS, and a session it can end) can implement the same calls.
+ * browser. A live build implements the same calls with an email address and a session on the server.
  */
 export interface AuthService {
+  /** `demoCode` is empty when the code was really sent. */
   requestCode(phone: string): Promise<{ demoCode: string }>
   /** `accountId` is null when the number is new and still needs a name. */
   verifyCode(phone: string, code: string): Promise<{ ok: false } | { ok: true; accountId: string | null }>
@@ -57,7 +59,21 @@ const demoAuth: AuthService = {
   signOut: async () => undefined,
   forgetLocalAccounts: () => localStorage.removeItem(KEY),
 }
-export const auth: AuthService = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<AuthService>() : demoAuth
+export const auth: AuthService = import.meta.env.VITE_DATA_MODE === 'live' ? liveAuth : demoAuth
+
+/** An address a person could have typed. Only the letter with the code shows whether it is theirs. */
+export const isEmail = (input: string) => /^[^\s@]+@[^\s@]+\.[a-z]{2,}$/i.test(input.trim())
+
+/** Who this browser is signed in as, in the words of the session store. */
+export interface WhoIsHere {
+  role: Role
+  accountId: string | null
+  officialId: string | null
+  adminId: string | null
+  staffSince: number
+}
+/** Live builds only. The demo keeps its session in the browser. */
+export const whoIsHere: () => Promise<WhoIsHere> = askWhoIsHere
 
 /* ---------- Department staff ---------- */
 
@@ -65,14 +81,20 @@ export const auth: AuthService = import.meta.env.VITE_DATA_MODE === 'live' ? ref
 const TRIES = 3
 const CODE_LIFE = 5 * 60_000
 
+/** `next` asks an administrator for their phone: its code, or to set it up first. `left` counts the tries that remain. At zero, or once it is too old, the code is dead. */
+export type StaffVerified = { ok: true; officialId: string } | { ok: true; adminId: string } | { ok: true; next: 'totp' | 'enrol' } | { ok: false; left: number }
+
 /**
  * Simulated staff sign-in. Nobody can join from here: an administrator adds staff, so an unknown
- * number is refused. A real service would check a work account and a second factor.
+ * number is refused. A live build asks administrators for an authenticator app as well.
  */
 export interface StaffAuthService {
   requestCode(staffNo: string): Promise<{ ok: false; revoked?: true } | { ok: true; demoCode: string; sentTo: string }>
-  /** `left` counts the tries that remain. At zero, or once it is too old, the code is dead. */
-  verifyCode(staffNo: string, code: string): Promise<{ ok: true; officialId: string } | { ok: true; adminId: string } | { ok: false; left: number }>
+  verifyCode(staffNo: string, code: string): Promise<StaffVerified>
+  /** A new key for an authenticator app. Live builds only, like the next one. */
+  startPhone?(): Promise<{ secret: string; link: string }>
+  /** `first`: the code that proves the app was set up. */
+  verifyPhone?(code: string, first: boolean): Promise<StaffVerified>
   signOut(): Promise<void>
 }
 
@@ -122,4 +144,4 @@ const demoStaffAuth: StaffAuthService = {
   },
   signOut: async () => undefined,
 }
-export const staffAuth: StaffAuthService = import.meta.env.VITE_DATA_MODE === 'live' ? refusing<StaffAuthService>() : demoStaffAuth
+export const staffAuth: StaffAuthService = import.meta.env.VITE_DATA_MODE === 'live' ? liveStaffAuth : demoStaffAuth

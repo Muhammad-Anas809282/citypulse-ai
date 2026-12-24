@@ -2,6 +2,7 @@ import { Megaphone, RotateCcw, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { resetDemo } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { ServiceList, useServices } from '@/components/admin/Health'
 import { OfficeGate } from '@/components/admin/Office'
 import { percent } from '@/components/admin/words'
@@ -98,7 +99,7 @@ function Screen() {
               <Field label="Past journeys are kept for" hint="Applied the next time the app opens."><Select value={String(settings.journeyDays)} onValueChange={(v) => void saveSettings({ journeyDays: Number(v) }, { label: 'Journey history', before: `${settings.journeyDays} days`, after: `${v} days` })} options={journeyDayOptions.map((d) => ({ value: String(d), label: d === 365 ? 'One year' : `${d} days` }))} /></Field>
             </div>
           </Card>
-          <Card><CardHeader level={2} title="Connections" description="What is real in this demo, and what stands in for it" className="mb-1" /><ServiceList services={services} /></Card>
+          {!isLive && <><Card><CardHeader level={2} title="Connections" description="What is real in this demo, and what stands in for it" className="mb-1" /><ServiceList services={services} /></Card>
           <Card className="border-dashed border-line-strong bg-transparent">
             <DemoTag>Demo control</DemoTag>
             <p className="mt-3 text-body text-ink-2">Puts every report, account, decision, rule and boundary back to where the demo starts. You stay signed in.</p>
@@ -108,7 +109,7 @@ function Screen() {
               description="Everything anyone did in this browser is removed, the audit log included. This cannot be undone."
               footer={<><DialogClose><Button variant="ghost">Keep everything</Button></DialogClose><DialogClose><Button variant="danger" onClick={reset}>Reset demo data</Button></DialogClose></>}
             />
-          </Card>
+          </Card></>}
         </Reveal>
       </div>
     </>

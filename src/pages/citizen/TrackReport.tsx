@@ -7,6 +7,7 @@ import { reportPath } from '@/components/community/parts'
 import { UserText } from '@/components/community/UserText'
 import { appealPath, casePath } from '@/components/admin/paths'
 import { signInDemoAdmin } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { jobPath } from '@/components/department/paths'
 import { mapPath } from '@/components/explorer/paths'
 import { MediaGallery } from '@/components/media/MediaGallery'
@@ -101,6 +102,7 @@ function DepartmentSide({ report }: { report: Report }) {
   const official = useDirectory((s) => s.officials.find((o) => o.departmentId === report.departmentId))
   const signInStaff = useSession((s) => s.signInStaff)
   const appeal = usePlatform((s) => s.appeals.find((a) => a.reportId === report.id && !a.decision))
+  if (isLive) return null
   if (isHeld(report) || appeal) return <ModeratorSide path={appeal ? appealPath(appeal.id) : casePath(`held-${report.id}`)} appeal={Boolean(appeal)} />
   if (!official || !isOpen(report)) return null
   const open = () => {

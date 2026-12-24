@@ -3,6 +3,7 @@ import { motion } from 'motion/react'
 import { awaitsAuthor, statusMeta, stepsAhead, targetText } from '@/domain/report'
 import type { Report, ReportStatus, StatusEvent } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { ease } from '@/lib/motion'
 import { useDirectory } from '@/store/directory'
 import { useViewerId } from '@/store/session'
@@ -17,7 +18,7 @@ function useActorName(report: Report) {
   const author = useIdentity(report.authorId)
   return (event: StatusEvent) => {
     if (event.by === 'citizen') return report.authorId === viewerId ? 'You' : author.name
-    if (event.by === 'ai') return 'Simulated AI check'
+    if (event.by === 'ai') return isLive ? 'AI check' : 'Simulated AI check'
     if (event.by === 'moderator') return 'CityPulse moderator'
     return departments.find((d) => d.id === event.by)?.shortName ?? 'The department'
   }

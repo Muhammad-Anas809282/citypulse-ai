@@ -1,0 +1,57 @@
+# The staging server, as a Render Blueprint. Keys: https://render.com/docs/blueprint-spec
+# The website stays on Vercel and passes /api on to this service. Steps are in server/README.md.
+services:
+  - type: web
+    name: citypulse-api
+    runtime: node
+    # A service cannot be moved later. Check first that Atlas offers its plan in the same region.
+    region: singapore
+    # Sleeps after 15 minutes without requests. Change to a paid plan before showing it to anyone.
+    plan: free
+    # No rootDir: the server also reads ../src/domain and ../src/data.
+    buildCommand: npm --prefix server ci
+    startCommand: npm --prefix server start
+    healthCheckPath: /healthz
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - server/**
+        - src/**
+        - render.yaml
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: MONGODB_DB
+        value: citypulse_staging
+      - key: MONGODB_URI
+        sync: false
+      - key: SITE_ORIGINS
+        sync: false
+      - key: APP_SECRET
+        sync: false
+      - key: AUDIT_SECRET
+        sync: false
+      - key: PROXY_SECRET
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: R2_ENDPOINT
+        sync: false
+      - key: R2_BUCKET
+        sync: false
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: VAPID_PUBLIC_KEY
+        sync: false
+      - key: VAPID_PRIVATE_KEY
+        sync: false
+      - key: VAPID_SUBJECT
+        sync: false

@@ -11,6 +11,7 @@ import { askFindings } from '@/data/ai/readings/findings'
 import { figuresOf, groupFigures, hoursText, returnReasons, shareText, spanOf, steps, toCsv, type Figures } from '@/domain/performance'
 import { disputeReasons, severityMeta, severityOrder } from '@/domain/report'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { useReading } from '@/lib/useReading'
 import { useDirectory } from '@/store/directory'
 import { toast } from '@/store/toast'
@@ -60,7 +61,7 @@ function Screen() {
     const head = ['Came in', 'Fixed', 'Typical hours to accept', 'Typical hours to fix', 'On target %', 'Citizens agreed %', 'Sent back']
     const cells = (x: Figures) => [x.received, x.fixed, x.acceptHours, x.fixHours, x.onTarget === null ? null : x.onTarget * 100, x.agreed === null ? null : x.agreed * 100, x.returned]
     const rows = [
-      [`${department.name}, past ${label}${zone === ANY ? '' : `, ${zoneName(zone)}`}. Demo data.`], [],
+      [`${department.name}, past ${label}${zone === ANY ? '' : `, ${zoneName(zone)}`}.${isLive ? '' : ' Demo data.'}`], [],
       ['Group', 'Name', ...head],
       ['Department', department.shortName, ...cells(f)],
       ...data.zones.map((x) => ['Zone', zoneName(x.key), ...cells(x)]),

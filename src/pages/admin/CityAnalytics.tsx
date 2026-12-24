@@ -12,6 +12,7 @@ import { districtName } from '@/domain/city'
 import { figuresOf, groupFigures, hoursText, returnReasons, shareText, spanOf, steps, toCsv, type Figures } from '@/domain/performance'
 import { cityPulse, pulseBand, pulseTrend } from '@/domain/pulse'
 import { disputeReasons, severityMeta, severityOrder } from '@/domain/report'
+import { isLive } from '@/lib/mode'
 import { useCity } from '@/store/city'
 import { toast } from '@/store/toast'
 
@@ -61,7 +62,7 @@ function Screen() {
   const download = () => {
     const cells = (x: Figures) => [x.received, x.fixed, x.acceptHours, x.fixHours, x.onTarget === null ? null : x.onTarget * 100, x.agreed === null ? null : x.agreed * 100, x.returned]
     saveCsv(`citypulse-city-${range}-${new Date(now).toISOString().slice(0, 10)}.csv`, toCsv([
-      [`${where}, past ${label}. Demo data.`], [],
+      [`${where}, past ${label}.${isLive ? '' : ' Demo data.'}`], [],
       ['Group', 'Name', 'Came in', 'Fixed', 'Typical hours to accept', 'Typical hours to fix', 'On target %', 'Citizens agreed %', 'Sent back'],
       ['All', where, ...cells(f)],
       ...data.departments.map((x) => ['Department', office(x.key), ...cells(x)]),

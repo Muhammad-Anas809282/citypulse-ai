@@ -2,7 +2,7 @@ import { delayMinutes, type CitySignal } from '@/domain/city'
 import { distance, distanceToLine } from '@/domain/geo'
 import type { RiskReading } from '@/domain/priority'
 import type { Report } from '@/domain/types'
-import { dangerIn } from './triage'
+import { dangerIn } from './reportReading'
 
 /** Words worth this many points together mean the most danger a report can describe. */
 const MOST_DANGER = 4

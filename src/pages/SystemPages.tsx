@@ -10,6 +10,7 @@ import { roleConfig } from '@/config/roles'
 import { homePath } from '@/config/public'
 import { rolesWith } from '@/domain/access'
 import { failureOf } from '@/lib/failure'
+import { isLive } from '@/lib/mode'
 import { useOnline } from '@/lib/useOnline'
 
 export function NotFound() {
@@ -34,12 +35,12 @@ export function AccessDenied({ item }: { item: Pick<NavItem, 'label' | 'requires
         title={`${item.label} is not part of your role`}
         action={
           <div className="flex flex-wrap justify-center gap-2">
-            {allowed.map((role) => <Button key={role} variant="secondary" onClick={() => switchRole(role)}>View as {roleConfig[role].label.toLowerCase()}</Button>)}
+            {!isLive && allowed.map((role) => <Button key={role} variant="secondary" onClick={() => switchRole(role)}>View as {roleConfig[role].label.toLowerCase()}</Button>)}
             {!allowed.includes('citizen') && <Button asChild variant="ghost"><Link to={staffSignInPath(pathname + search)}>Staff sign-in</Link></Button>}
           </div>
         }
       >
-        In the demo you can switch to a role that has access.
+        {isLive ? 'Sign in with an account that has access.' : 'In the demo you can switch to a role that has access.'}
       </EmptyState>
     </Card>
   )

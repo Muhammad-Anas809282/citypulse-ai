@@ -2,6 +2,7 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 import { auth, staffAuth } from '@/data/auth'
 import type { Role } from '@/domain/types'
+import { isLive } from '@/lib/mode'
 import { usePlatform } from './platform'
 import { toast } from './toast'
 
@@ -10,6 +11,7 @@ export const staffSession = () => usePlatform.getState().settings.staffHours * 3
 
 /**
  * Simulated session. Citizens sign in with a phone number, department staff and administrators with a staff number.
+ * In a live build the server decides who is here, and `live.ts` asks it. One browser then has one person at a time.
  */
 interface SessionState {
   role: Role
@@ -50,14 +52,14 @@ export const useSession = create<SessionState>()(
       adminId: null,
       staffSince: 0,
       setRole: (role) => set({ role }),
-      signIn: (accountId) => set({ role: 'citizen', accountId, guest: false }),
+      signIn: (accountId) => set({ role: 'citizen', accountId, guest: false, ...(isLive && { officialId: null, adminId: null }) }),
       signOut: () => {
         set({ accountId: null, guest: false })
         endSession(auth.signOut)
       },
       browseAsGuest: () => set({ role: 'citizen', accountId: null, guest: true }),
-      signInStaff: (officialId) => set({ role: 'official', officialId, staffSince: Date.now() }),
-      signInAdmin: (adminId) => set({ role: 'admin', adminId, staffSince: Date.now() }),
+      signInStaff: (officialId) => set({ role: 'official', officialId, staffSince: Date.now(), ...(isLive && { accountId: null, adminId: null }) }),
+      signInAdmin: (adminId) => set({ role: 'admin', adminId, staffSince: Date.now(), ...(isLive && { accountId: null, officialId: null }) }),
       signOutStaff: () => {
         set((s) => (s.role === 'admin' ? { adminId: null } : { officialId: null }))
         endSession(staffAuth.signOut)
@@ -65,6 +67,8 @@ export const useSession = create<SessionState>()(
     }),
     {
       name: 'citypulse.session',
+      // Only the choice to look around without an account. Who is signed in comes from the server at every start.
+      ...(isLive && { partialize: ({ guest }: SessionState) => ({ guest }) as SessionState }),
       // A damaged or outdated save must not stop the app from opening.
       merge: (saved, current) => {
         const kept = { ...current, ...(saved as Partial<SessionState>) }

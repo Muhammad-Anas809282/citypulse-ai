@@ -18,6 +18,8 @@ interface DirectoryState {
   admins: Admin[]
   status: 'idle' | 'ready' | 'error'
   load: () => Promise<void>
+  /** Loads again quietly. A server names staff only to staff, so this also follows signing in. */
+  refresh: () => Promise<void>
 }
 
 type Base = Pick<DirectoryState, 'areas' | 'categories' | 'departments' | 'officials' | 'admins'>
@@ -37,6 +39,11 @@ function current({ areas, categories, departments, officials, admins }: Base) {
   }
 }
 
+const fetchBase = async (): Promise<Base> => {
+  const [areas, categories, departments, officials, admins] = await Promise.all([cityData.listAreas(), cityData.listCategories(), cityData.listDepartments(), cityData.listOfficials(), cityData.listAdmins()])
+  return { areas, categories, departments, officials, admins }
+}
+
 /** Reference data that almost every screen needs: areas, categories, departments and who runs them. */
 export const useDirectory = create<DirectoryState>()((set, get) => ({
   areas: [],
@@ -49,12 +56,18 @@ export const useDirectory = create<DirectoryState>()((set, get) => ({
   load: async () => {
     if (get().status === 'ready') return
     try {
-      const [areas, categories, departments, officials, admins] = await Promise.all([cityData.listAreas(), cityData.listCategories(), cityData.listDepartments(), cityData.listOfficials(), cityData.listAdmins()])
-      base = { areas, categories, departments, officials, admins }
+      base = await fetchBase()
       set({ ...current(base), status: 'ready' })
     } catch {
       set({ status: 'error' })
     }
+  },
+  refresh: async () => {
+    const fresh = await fetchBase().catch(() => null)
+    if (fresh) {
+      base = fresh
+      set({ ...current(base), status: 'ready' })
+    } else if (get().status !== 'ready') set({ status: 'error' })
   },
 }))
 

@@ -7,6 +7,7 @@ import { roleConfig, roles } from '@/config/roles'
 import { can } from '@/domain/access'
 import { searchCommunity } from '@/domain/community'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { useCommunity, usePublicReports } from '@/store/community'
 import { useDirectory, useOfficial } from '@/store/directory'
 import { useSession } from '@/store/session'
@@ -36,7 +37,7 @@ function useCommands(): Command[] {
     ...navForRole(role).flatMap((g) =>
       g.items.map((i) => ({ id: i.path, label: i.label, detail: i.summary, group: g.label, icon: i.icon, run: () => navigate(i.path) })),
     ),
-    ...roles.filter((r) => r !== role).map((r) => ({
+    ...roles.filter((r) => !isLive && r !== role).map((r) => ({
       id: `role-${r}`, label: `View as ${roleConfig[r].label.toLowerCase()}`, detail: roleConfig[r].purpose, group: 'Switch role', icon: roleConfig[r].icon, run: () => switchRole(r),
     })),
     { id: 'guided-demo', label: 'Guided demo', detail: 'One report through all fifteen steps, in three minutes', group: 'Pages', icon: CirclePlay, run: () => navigate(demoPath) },

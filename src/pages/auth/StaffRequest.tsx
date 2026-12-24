@@ -7,8 +7,10 @@ import { normaliseStaffNo } from '@/data/auth'
 import { demoApplicant } from '@/data/platform'
 import { staffRequestProblems } from '@/domain/platform'
 import type { DepartmentId } from '@/domain/types'
+import { isLive } from '@/lib/mode'
 import { askForAccess } from '@/store/admin'
 import { useDirectory } from '@/store/directory'
+import { reasonOf } from '@/store/keep'
 import { toast } from '@/store/toast'
 import { AuthLayout } from './AuthLayout'
 
@@ -25,7 +27,7 @@ export default function StaffRequest() {
   const set = (key: keyof typeof blank) => (value: string) => setForm((f) => ({ ...f, [key]: value }))
   const request = { ...form, staffNo: normaliseStaffNo(form.staffNo), email: form.email.trim(), name: form.name.trim(), title: form.title.trim() }
   const problems = asked ? staffRequestProblems(request) : {}
-  const demoFree = !staff.some((o) => o.staffNo === demoApplicant.staffNo)
+  const demoFree = !isLive && !staff.some((o) => o.staffNo === demoApplicant.staffNo)
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (Object.keys(staffRequestProblems(request)).length) return setAsked(true)
@@ -33,9 +35,9 @@ export default function StaffRequest() {
     try {
       await askForAccess(request)
       setState('sent')
-    } catch {
+    } catch (error) {
       setState('writing')
-      toast.error('Your request was not sent', 'Check your connection and try again.')
+      toast.error('Your request was not sent', reasonOf(error, 'Check your connection and try again.'))
     }
   }
   return (
@@ -49,7 +51,7 @@ export default function StaffRequest() {
           <BadgeCheck size={36} strokeWidth={1.7} aria-hidden className="text-success" />
           <h1 className="mt-4 text-h1">We have your request</h1>
           <p className="mt-2 text-[1.0625rem] leading-relaxed text-ink-2">An administrator will check it. Once they agree, sign in with <span className="font-semibold whitespace-nowrap text-ink">{request.staffNo}</span>.</p>
-          <div className="mt-6"><Alert title="This is a demo" action={<Button size="sm" variant="secondary" icon={ShieldCheck} onClick={() => { signInDemoAdmin(); navigate('/admin/verification') }}>Answer it yourself</Button>}>Take the administrator’s place and check the request you just sent.</Alert></div>
+          {!isLive && <div className="mt-6"><Alert title="This is a demo" action={<Button size="sm" variant="secondary" icon={ShieldCheck} onClick={() => { signInDemoAdmin(); navigate('/admin/verification') }}>Answer it yourself</Button>}>Take the administrator’s place and check the request you just sent.</Alert></div>}
           <Button asChild variant="ghost" className="mt-4 -ml-4"><Link to="/staff/sign-in">Back to staff sign-in</Link></Button>
         </div>
       ) : (

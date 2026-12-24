@@ -11,6 +11,7 @@ import { MediaImage } from '@/components/media/MediaImage'
 import { Reveal } from '@/components/motion/Reveal'
 import { Avatar, Button, DemoTag } from '@/components/ui'
 import { modKey } from '@/config/shortcuts'
+import { demoSite, isLive } from '@/lib/mode'
 import { story, storyParts } from '@/config/story'
 import { storyReport } from '@/data/story'
 import type { StoryStep } from '@/domain/story'
@@ -53,8 +54,14 @@ function Begin() {
   )
 }
 
+/** A live build has real people in it, so the story plays on the demo site. */
+function ToDemoSite() {
+  useEffect(() => window.location.replace(demoSite), [])
+  return <p className="p-8"><a href={demoSite}>Open the guided demo</a></p>
+}
+
 /** Where the guided demo starts, and what it will show. */
-export default function Demo() {
+function Demo() {
   useEffect(() => {
     document.title = 'Guided demo · CityPulse AI'
   }, [])
@@ -110,3 +117,6 @@ export default function Demo() {
     </SitePage>
   )
 }
+
+// A live build sends visitors to the demo site instead.
+export default isLive ? ToDemoSite : Demo

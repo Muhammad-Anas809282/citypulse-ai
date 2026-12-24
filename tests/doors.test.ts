@@ -36,6 +36,8 @@ const allowed: Record<string, string[]> = {
   'src/pages/public/Demo.tsx': ['story'],
   'src/pages/auth/StaffRequest.tsx': ['platform'],
   'src/components/department/ProofPicker.tsx': ['lifecycle'],
+  // Push alerts exist only with a server, so they speak to it directly.
+  'src/lib/push.ts': ['live/http'],
   'src/components/landing/Stage.tsx': ['samples'],
   'src/components/landing/TryTheAi.tsx': ['samples'],
   'src/components/report/EvidenceStep.tsx': ['samples'],
@@ -202,15 +204,21 @@ describe('a change that used to stay in the browser', () => {
   })
 })
 
-describe('a live build without a server', () => {
-  it('refuses, says why, and shows no invented data', async () => {
+describe('a live build whose server does not answer', () => {
+  it('fails in the open, and shows no invented data', async () => {
     vi.stubEnv('VITE_DATA_MODE', 'live')
-    const [{ cityData }, { auth, staffAuth }, { askRisks }, { askDraft }, { triageService }, { insightService }, { routeAnalyst }, { mediaStorage }, { useCommunity }, { useDirectory }, { usePlatform }] = await Promise.all([import('@/data/source'), import('@/data/auth'), import('@/data/ai/readings/risks'), import('@/data/ai/readings/draft'), import('@/data/ai/triage'), import('@/data/ai/insights'), import('@/data/ai/routeAnalyst'), import('@/data/mediaStore'), import('@/store/community'), import('@/store/directory'), import('@/store/platform')])
-    await expect(cityData.loadCommunity()).rejects.toThrow('There is no server yet')
-    await expect(auth.requestCode('03001234567')).rejects.toThrow('requestCode')
-    await expect(staffAuth.requestCode('KWSC-1042')).rejects.toThrow()
-    for (const ask of [() => askRisks([], []), () => askDraft({} as never, []), () => triageService.analyse({} as never, {} as never), () => insightService.read({} as never), () => routeAnalyst.read({} as never), () => mediaStorage.save(new Blob())]) await expect(ask()).rejects.toThrow('There is no server yet')
-    expect(typeof cityData.subscribe(() => undefined)).toBe('function')
+    const asked: string[] = []
+    vi.stubGlobal('fetch', async (path: string) => {
+      asked.push(path)
+      throw new TypeError('Failed to fetch')
+    })
+    const [{ cityData }, { auth, staffAuth, whoIsHere }, { askDraft }, { triageService }, { insightService }, { useCommunity }, { useDirectory }, { usePlatform }] = await Promise.all([import('@/data/source'), import('@/data/auth'), import('@/data/ai/readings/draft'), import('@/data/ai/triage'), import('@/data/ai/insights'), import('@/store/community'), import('@/store/directory'), import('@/store/platform')])
+    const draft = { media: [], body: '', position: null, area: null, place: '' }
+    for (const ask of [
+      () => cityData.loadCommunity(), () => auth.requestCode('a@b.example'), () => staffAuth.requestCode('KWSC-1042'), () => whoIsHere(),
+      () => askDraft(draft, []), () => triageService.analyse({ draft, categories: [], reports: [] }, { signal: new AbortController().signal, onStage: () => undefined }), () => insightService.read({} as never),
+    ]) await expect(ask()).rejects.toThrow('Failed to fetch')
+    expect(asked).toEqual(expect.arrayContaining(['/api/v1/reports?limit=100', '/api/v1/auth/codes', '/api/v1/auth/staff/codes', '/api/v1/auth/me']))
     await Promise.all([useCommunity.getState().load(), useDirectory.getState().load(), usePlatform.getState().load()])
     expect([useCommunity.getState().status, useDirectory.getState().status, usePlatform.getState().status]).toEqual(['error', 'error', 'error'])
     expect([useCommunity.getState().reports, useDirectory.getState().admins]).toEqual([[], []])

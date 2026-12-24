@@ -13,6 +13,7 @@ import { useCityData } from '@/data/useCityData'
 import type { Official } from '@/domain/operations'
 import { checkStaff, reasonProblem, type RosterLine, type StaffRequest } from '@/domain/platform'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { useLast } from '@/lib/useLast'
 import { answerRequest, setAccess } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
@@ -52,7 +53,7 @@ function RequestCase({ request, roster }: { request: StaffRequest; roster: Roste
             </li>
           ))}
         </ul>
-        <p className="mt-2 text-small text-ink-3">Compared with the demo staff lists. A real one would come from each department.</p>
+        {!isLive && <p className="mt-2 text-small text-ink-3">Compared with the demo staff lists. A real one would come from each department.</p>}
       </section>
       {failed.length > 0 && <Alert tone="warning" title={taken ? 'This number already belongs to someone' : `${plural(failed.length, 'check')} did not pass`}>{taken ? 'It cannot be approved. Refuse it, and ask the department which number is right.' : 'You can still approve it, if you have made sure in another way. Say how.'}</Alert>}
       <form onSubmit={(e) => e.preventDefault()} className="grid gap-4 border-t border-line pt-5">

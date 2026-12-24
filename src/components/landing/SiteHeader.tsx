@@ -5,6 +5,7 @@ import { Link } from 'react-router'
 import { homePath, siteNav } from '@/config/public'
 import { can } from '@/domain/access'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { useViewer } from '@/store/community'
 import { useAdminPerson, useOfficial } from '@/store/directory'
 import { useSession } from '@/store/session'
@@ -71,7 +72,7 @@ export function SiteHeader({ overNight = false }: { overNight?: boolean }) {
                 <Button asChild size="lg" trailingIcon={ArrowRight}><EnterLink to={wizardPath()} onClick={() => setOpen(false)}>Report a problem</EnterLink></Button>
                 <Door className="h-13" onGo={() => setOpen(false)} />
               </div>
-              <div className="mt-auto flex items-center justify-between gap-3 pt-8 text-small text-ink-3">{can(role, 'report.create') ? 'Demonstration platform' : 'You are viewing as staff'}<span className="flex items-center gap-1"><HeartbeatSwitch /><ThemeSwitch /></span></div>
+              <div className="mt-auto flex items-center justify-between gap-3 pt-8 text-small text-ink-3">{can(role, 'report.create') ? (isLive ? '' : 'Demonstration platform') : 'You are viewing as staff'}<span className="flex items-center gap-1"><HeartbeatSwitch /><ThemeSwitch /></span></div>
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

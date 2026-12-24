@@ -15,6 +15,7 @@ import { queuePath } from '../department/paths'
 import { Reveal } from '../motion/Reveal'
 import { AiTag, Button, SeverityBadge, Skeleton } from '../ui'
 import { Column, Part, useDemoDoor } from './parts'
+import { isLive } from '@/lib/mode'
 
 const DEPARTMENT = 'kwsc'
 
@@ -73,10 +74,10 @@ export function ForDepartments() {
             <p className="mt-5 max-w-[34rem] text-lead text-ink-2">Crews already know the city. What they need is the right job at the top of the list, and a way to show it was done.</p>
           </Reveal>
           <Reveal stagger from="right" className="mt-8 grid gap-3.5">{gains.map((g) => <p key={g} className="flex max-w-lg items-start gap-3 text-body"><Check size={19} strokeWidth={2.6} aria-hidden className="mt-0.5 shrink-0 text-primary" />{g}</p>)}</Reveal>
-          <Reveal from="below" className="mt-9 flex flex-wrap gap-3">
+          {!isLive && <Reveal from="below" className="mt-9 flex flex-wrap gap-3">
             <Button size="lg" trailingIcon={ArrowRight} onClick={() => door.department()}>Open the KWSC desk</Button>
             <Button size="lg" variant="ghost" onClick={door.admin}>See the administration</Button>
-          </Reveal>
+          </Reveal>}
         </div>
       </Column>
     </Part>

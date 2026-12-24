@@ -2,6 +2,7 @@ import { ArrowRight, Camera, FilterX, SearchX } from 'lucide-react'
 import { useEffect, useMemo, useState } from 'react'
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router'
 import { signInDemo } from '@/app/demo'
+import { isLive } from '@/lib/mode'
 import { areaPath, CommunityGate, PersonAvatar, reportPath, TimeAgo } from '@/components/community/parts'
 import { ConfirmButton } from '@/components/community/ReportActions'
 import { IncidentCard } from '@/components/community/IncidentCard'
@@ -109,7 +110,7 @@ function GuestCard() {
       <p className="mt-2 text-body text-ink-2">Sign in to confirm what you have seen, join a conversation and follow a report until it is fixed.</p>
       <div className="mt-4 grid gap-2">
         <Button onClick={() => navigate('/sign-in')}>Sign in or join</Button>
-        <Button variant="secondary" onClick={signInDemo}>Continue as Ayesha</Button>
+        {!isLive && <Button variant="secondary" onClick={signInDemo}>Continue as Ayesha</Button>}
       </div>
     </Card>
   )

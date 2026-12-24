@@ -7,6 +7,7 @@ import { mediaStorage } from '@/data/mediaStore'
 import { PROOF_MAX } from '@/domain/operations'
 import type { MediaAsset, Report } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { isLive } from '@/lib/mode'
 import { ease } from '@/lib/motion'
 import { useReading } from '@/lib/useReading'
 import { BeforeAfter } from '../media/BeforeAfter'
@@ -77,7 +78,7 @@ export function ProofPicker({ report, media, onChange, error }: { report: Report
           <AnimatePresence mode="popLayout" initial={false}>
             {media.map((m, i) => (
               <motion.li key={m.id} layout initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.97, transition: { duration: 0.12 } }} transition={{ duration: 0.22, ease: ease.out }} className="relative aspect-8/5 overflow-hidden rounded-md bg-sunken">
-                <MediaImage media={m} />
+                <MediaImage media={m} size="small" />
                 <IconButton icon={X} label={`Remove photo ${i + 1}`} variant="secondary" size="sm" className="absolute top-1.5 right-1.5" onClick={() => { forgetFiles([m]); onChange((list) => list.filter((x) => x.id !== m.id)) }} />
               </motion.li>
             ))}
@@ -88,7 +89,7 @@ export function ProofPicker({ report, media, onChange, error }: { report: Report
         <div className={cn('flex flex-wrap items-center gap-2 rounded-md border-2 border-dashed border-line-strong p-3 transition-colors duration-150', over && 'border-primary bg-primary-soft', error && 'border-critical')}>
           <Button size="sm" icon={Camera} className="hidden pointer-coarse:inline-flex" onClick={() => camera.current?.click()}>Take a photo</Button>
           <Button size="sm" variant="secondary" icon={ImagePlus} loading={busy} onClick={() => choose.current?.click()}>{media.length ? 'Add another' : 'Choose a photo'}</Button>
-          {demo && !media.some((m) => m.id === demo.id) && <Button size="sm" variant="ghost" icon={WandSparkles} onClick={() => onChange((list) => [...list, demo])}>Use a demo photo</Button>}
+          {!isLive && demo && !media.some((m) => m.id === demo.id) && <Button size="sm" variant="ghost" icon={WandSparkles} onClick={() => onChange((list) => [...list, demo])}>Use a demo photo</Button>}
           <span className="text-small text-ink-3 pointer-coarse:hidden">or drop it here</span>
         </div>
       )}

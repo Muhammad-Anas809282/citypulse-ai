@@ -51,7 +51,9 @@ export default defineConfig({
       },
     },
   },
-  server: { port: 5180, strictPort: true },
+  // Only a live build asks for /api. While developing, that is the server on this computer.
+  server: { port: 5180, strictPort: true, proxy: { '/api': 'http://localhost:8080' } },
+  preview: { proxy: { '/api': 'http://localhost:8080' } },
   // Some tests wait for the simulated server's real delays, which take longer on a busy computer.
   test: { testTimeout: 15_000, include: ['tests/**/*.test.ts'] },
 })

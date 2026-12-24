@@ -6,10 +6,12 @@ import type { AdminAction } from '@/domain/messages'
 import type { Officer, Official } from '@/domain/operations'
 import { departmentIdFor, rulesProblem, type Appeal, type ModerationCase, type PlatformRules, type PlatformSettings, type StaffRequest } from '@/domain/platform'
 import type { CategoryId, Citizen, Department, DepartmentId, Flag, Severity } from '@/domain/types'
+import { isLive } from '@/lib/mode'
 import { zoneChanges } from '@/domain/zones'
 import { useCity } from './city'
 import { useCommunity } from './community'
 import { adminNow, useDirectory } from './directory'
+import { noteLoss, reasonOf } from './keep'
 import { useOperations } from './operations'
 import { usePlatform } from './platform'
 import { useSession } from './session'
@@ -24,17 +26,37 @@ type Entry = Omit<AuditEntry, 'id' | 'at' | 'actor' | 'seal'>
 const put = usePlatform.setState
 const write = (actor: string, entry: Entry): AuditEntry['id'] => {
   const id = crypto.randomUUID()
+  // A server writes its own log, where nobody can change it. This browser reads that one again instead.
+  if (isLive) return id
   put((s) => ({ audit: addEntry(s.audit, { id, at: Date.now(), actor, ...entry }) }))
   return id
 }
 
+/** What a server needs to know beyond the action itself, because it repeats the decision and trusts no result from here. */
+type More = { note?: string; labels?: Relabel; moves?: Record<string, string> }
+
+/** After a decision in a live build: shows the server's log, and whatever else it changed. */
+const readAgain = () => void usePlatform.getState().reload()
+
 /** `change` does the work and returns how to undo it, or null when it could not be done. */
-function act(needs: Capability, action: AdminAction, entry: Entry, change: (admin: string) => (() => void) | null): boolean {
+function act(needs: Capability, action: AdminAction, entry: Entry, change: (admin: string) => (() => void) | null, more?: More): boolean {
   const admin = adminNow()
   if (!admin || !can('admin', needs)) return false
   const undo = change(admin.name)
   if (!undo) return false
   write(admin.name, entry)
+  if (isLive) {
+    cityData.decide({ ...action, note: entry.note, ...more } as AdminAction).then(readAgain, (error: unknown) => {
+      undo()
+      noteLoss(error)
+      // Some changes need a second administrator. Until then nothing has changed, which is no mistake.
+      if ((error as { code?: string } | null)?.code === 'waits_for_agreement') {
+        toast.info('Another administrator has to agree', reasonOf(error, 'It takes effect after that.'))
+        readAgain()
+      } else toast.error('That did not save', reasonOf(error, 'Check your connection and try again.'))
+    })
+    return true
+  }
   cityData.decide(action).catch(() => {
     undo()
     // The log keeps what happened, including that it did not go through.
@@ -74,7 +96,7 @@ export function passReport(item: ModerationCase, labels: Relabel, note: string):
   return act('moderation.review', { type: 'report', reportId: report.id, authorId: report.authorId, title: report.title, outcome: 'passed', note }, { area: 'moderation', action: changes.length ? 'Corrected a report and let it through' : 'Let a report through', target: aboutReport(report), note: note.trim() || undefined, changes: changes.length ? changes : undefined }, (admin) => {
     const undo = useCommunity.getState().judgeReport(report.id, { status: 'under_review', note: note.trim() || 'A moderator read this and passed it on.', category: labels.category, severity: labels.severity, passedTo: labels.departmentId })
     return undo && both(undo, settle(item, true, admin, note))
-  })
+  }, { labels })
 }
 
 /** Turns a report down. Its author is told why, and may appeal. */
@@ -110,7 +132,7 @@ export function answerAppeal(appeal: Appeal, reopened: boolean, note: string, de
     const before = usePlatform.getState().appeals
     put({ appeals: before.map((a) => (a.id === appeal.id ? answered(admin) : a)) })
     return both(undo, () => put({ appeals: before }))
-  })
+  }, { labels: { category: report.category, severity: report.severity, departmentId: departmentId ?? report.departmentId } })
 }
 
 /* ---------- Staff ---------- */
@@ -156,10 +178,11 @@ export async function notePrivateView(citizen: Citizen): Promise<boolean> {
   if (!admin) return false
   try {
     await cityData.notePrivateView(citizen.id)
-  } catch {
-    toast.error('The name stays hidden', 'We could not write this in the audit log. Check your connection and try again.')
+  } catch (error) {
+    toast.error('The name stays hidden', reasonOf(error, 'We could not write this in the audit log. Check your connection and try again.'))
     return false
   }
+  if (isLive) readAgain()
   write(admin.name, { area: 'people', action: 'Opened a private profile', target: aboutCitizen(citizen) })
   return true
 }
@@ -221,7 +244,7 @@ export function saveZones(zones: Zone[], departmentId: DepartmentId, moves: Reco
       put({ zones: before })
       useOperations.setState({ officers })
     }
-  })
+  }, { moves })
 }
 
 export function saveSettings(next: Partial<PlatformSettings>, change: { label: string; before: string; after: string }): boolean {
@@ -247,9 +270,10 @@ export function watchSignIns(): () => void {
   })
 }
 
-const fail = (undo: () => void) => () => {
+const fail = (undo: () => void) => (error: unknown) => {
   undo()
-  toast.error('That did not go through', 'Check your connection and try again.')
+  noteLoss(error)
+  toast.error('That did not go through', reasonOf(error, 'Check your connection and try again.'))
 }
 
 /** A citizen asks a moderator to look at something. Asking twice changes nothing. */

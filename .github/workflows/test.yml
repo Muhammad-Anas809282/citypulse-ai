@@ -1,0 +1,55 @@
+# Checks only. Nothing is deployed here and no secret is used.
+name: test
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  website:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+
+  server:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: server
+    env:
+      MONGOMS_VERSION: 8.2.6
+      MONGODB_URI: mongodb://127.0.0.1:27117/?replicaSet=rs0
+      MONGODB_DB: test_ci
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: server/package-lock.json
+      # Only server/, as on Render: the parts of ../src it reads must need nothing from the website.
+      - run: npm ci
+      - name: Start the database
+        run: |
+          npm run db > "$RUNNER_TEMP/db.log" 2>&1 &
+          timeout 180 sh -c 'until grep -q "MongoDB is ready" "$RUNNER_TEMP/db.log"; do sleep 2; done' || { cat "$RUNNER_TEMP/db.log"; exit 1; }
+      # Tests run through Vite, which forgives what plain Node does not. So load the seed and start for real.
+      - name: Seed and start the server
+        run: |
+          export APP_SECRET=$(openssl rand -hex 32) AUDIT_SECRET=$(openssl rand -hex 32)
+          npm run seed -- demo
+          npm start &
+          timeout 60 sh -c 'until curl -fs http://127.0.0.1:8080/healthz; do sleep 1; done'
+      # The tests also load parts of the website, which need the website's own packages.
+      - run: npm ci
+        working-directory: .
+      - run: npm run typecheck
+      - run: npm test

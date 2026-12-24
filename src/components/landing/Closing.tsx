@@ -4,6 +4,7 @@ import { ArrowRight, Play } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router'
 import { demoPath } from '@/config/public'
+import { isLive } from '@/lib/mode'
 import { Reveal } from '../motion/Reveal'
 import { wizardPath } from '../report/paths'
 import { Button } from '../ui'
@@ -34,9 +35,9 @@ export function Closing() {
         <Reveal from="left"><h2 className="max-w-[14ch] text-hero">Which street would you fix first?</h2></Reveal>
         <Reveal from="right" className="mt-9 flex flex-wrap items-center gap-3">
           <Button asChild size="lg" trailingIcon={ArrowRight}><EnterLink to={wizardPath()}>Report a problem</EnterLink></Button>
-          <Button size="lg" variant="secondary" onClick={door.citizen} className="bg-harbour">Continue as Ayesha</Button>
+          {!isLive && <Button size="lg" variant="secondary" onClick={door.citizen} className="bg-harbour">Continue as Ayesha</Button>}
           <Button asChild size="lg" variant="ghost" icon={Play}><Link to={demoPath}>Watch the 3-minute demo</Link></Button>
-          <p className="basis-full pt-1 text-small text-ink-3">Ayesha is a fictional resident of Gulshan-e-Iqbal, with reports and alerts already in place.</p>
+          {!isLive && <p className="basis-full pt-1 text-small text-ink-3">Ayesha is a fictional resident of Gulshan-e-Iqbal, with reports and alerts already in place.</p>}
         </Reveal>
       </Column>
       <div data-night className="-mt-6 sm:-mt-16"><NightStreet className="h-72 w-full sm:h-[26rem] lg:h-[32rem]" /></div>

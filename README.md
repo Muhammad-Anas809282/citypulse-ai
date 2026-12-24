@@ -3,13 +3,14 @@
 A civic platform for Karachi. Citizens report city problems, AI sorts them, departments fix them in the open.
 All ten phases are built.
 
-**In a hurry? Open `http://localhost:5180/demo` and press "Play it for me".** One report goes through the whole platform in three minutes. All data is simulated and all people are fictional.
+**In a hurry? Open [citypulse-ai.vercel.app/demo](https://citypulse-ai.vercel.app/demo) and press "Play it for me".** One report goes through the whole platform in three minutes. All data is simulated and all people are fictional.
 
 ```
 npm install
 npm run dev        # http://localhost:5180
 npm test           # contrast, access rules, navigation, demo data, community, reporting, map, score, route, commute, department, platform, public site, small-screen and guided demo rules, stores
 npm run build
+vercel deploy --prod # publishes this folder to citypulse-ai.vercel.app
 ```
 
 ## The guided demo

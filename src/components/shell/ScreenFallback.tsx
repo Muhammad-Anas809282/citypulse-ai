@@ -4,6 +4,7 @@ import { shapeAt, type Shape } from '@/app/screens'
 import { locate } from '@/config/navigation'
 import { cn } from '@/lib/cn'
 import { useUi } from '@/store/ui'
+import { LivingMark, Logo } from '../brand/Logo'
 import { MapScreenWaiting } from '../map/MapScreenWaiting'
 import { Skeleton } from '../ui/Feedback'
 
@@ -37,14 +38,22 @@ export function FrameFallback() {
   const full = shapeAt(pathname) === 'map'
   return (
     <div className={cn('flex min-h-dvh flex-col md:pl-18', !collapsed && 'lg:pl-66', full && 'max-lg:h-dvh')}>
-      <div aria-hidden className={cn('fixed inset-y-0 left-0 w-18 bg-side max-md:hidden', !collapsed && 'lg:w-66')} />
-      <div aria-hidden className="h-16 shrink-0 border-b border-line bg-canvas" />
+      <div aria-hidden className={cn('fixed inset-y-0 left-0 w-18 bg-side px-3 text-side-ink max-md:hidden', !collapsed && 'lg:w-66 lg:pl-5')}>
+        <div className="flex h-16 items-center">
+          <Logo size="sm" tone="on-dark" className={cn('hidden', !collapsed && 'lg:inline-flex')} />
+          <LivingMark tone="on-dark" className={cn('mx-auto h-6', !collapsed && 'lg:hidden')} />
+        </div>
+      </div>
+      <div aria-hidden className="flex h-16 shrink-0 items-center border-b border-line bg-canvas px-4"><Logo size="sm" className="md:hidden" /></div>
       <div className={cn('w-full flex-1', full ? 'max-lg:min-h-0' : 'px-4 py-6 sm:px-6 sm:py-8')}><div className={cn(full ? 'max-lg:h-full' : 'mx-auto max-w-6xl')}><ScreenFallback /></div></div>
     </div>
   )
 }
 
-/** Sign-in, set-up and the page about the demo: a short, narrow page in the middle. */
-export const PageFallback = () => (
-  <div role="status" aria-label="Loading" className="mx-auto grid min-h-dvh max-w-md content-center gap-4 px-4"><Head />{bodies.form}</div>
+/** A full page whose file is on its way: the public site at night, sign-in, set-up, the pages about the demo. */
+export const PageFallback = ({ night }: { night?: boolean }) => (
+  <div role="status" aria-label="Loading" className={cn('grid min-h-dvh place-items-center text-ink', night && 'bg-harbour')} data-theme={night ? 'dark' : undefined}>
+    {/* It waits a moment, so that a page which is nearly there does not make it flash. */}
+    <LivingMark tone={night ? 'on-dark' : 'colour'} className="living-large h-16 animate-[fade-in_300ms_ease-out_150ms_backwards]" />
+  </div>
 )

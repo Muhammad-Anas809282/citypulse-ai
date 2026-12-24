@@ -34,6 +34,11 @@ export function SitePage({ header, children }: { header: ReactNode; children: Re
   const [ready, setReady] = useState(false)
   const [paused, setPaused] = useState(false)
   const reduced = useReducedMotion() ?? false
+  // The logo has its own switch too. This one covers everything on the page, so the logo rests with the rest.
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-paused', paused)
+    return () => document.documentElement.removeAttribute('data-paused')
+  }, [paused])
   const { hash, key } = useLocation()
   const cameBack = useNavigationType() === 'POP'
 

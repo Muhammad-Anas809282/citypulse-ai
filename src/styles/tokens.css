@@ -74,6 +74,14 @@
   --vein-main: #2f7488;
   --pulse: #8ce4f4;
 
+  /* The heartbeat of the logo: its glow, and the light that runs along the line. Never for text or states. */
+  --electric: #17b4e8;
+  --electric-deep: #2a6bf2;
+  --flash: #1f7bff;
+  /* Behind the loading screen only, before the app is there. The same in both themes. */
+  --navy: #04122a;
+  --navy-glow: #0a2f55;
+
   --focus: #0b6075;
   --scrim: #04181d;
   --shadow-tint: 200 60% 14%;
@@ -145,6 +153,14 @@
   --vein: #1b5464;
   --vein-main: #2f7488;
   --pulse: #8ce4f4;
+
+  /* The heartbeat of the logo: its glow, and the light that runs along the line. Never for text or states. */
+  --electric: #35dcff;
+  --electric-deep: #3b82ff;
+  --flash: #e6fbff;
+  /* Behind the loading screen only, before the app is there. The same in both themes. */
+  --navy: #04122a;
+  --navy-glow: #0a2f55;
 
   --focus: #8fdcea;
   --scrim: #020708;

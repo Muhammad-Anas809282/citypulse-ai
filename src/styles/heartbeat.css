@@ -1,0 +1,99 @@
+/*
+ * One beat of the city, shared by the logo everywhere and by the loading screen, which has it written into index.html.
+ * The heart beats twice, a light runs out along the line, the signal leaves through the dot, and then it rests.
+ * Only transform and opacity ever change, so a beat costs no layout and no repainting. Without the animation the
+ * mark is exactly the approved drawing.
+ *
+ * What it does cost is the graphics chip putting the window together again for every picture, however small the mark.
+ * So all parts move at the same time, in the first third of the loop. In the app even the rest is a real one:
+ * store/heartbeat.ts puts data-beat on <html> for one beat and takes it off again, so between two beats no animation
+ * exists. The loading screen, which has no app to do that, simply repeats. Before adding a part, fit it into that third.
+ */
+.living {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  aspect-ratio: 41 / 38;
+  --beat: 4s;
+}
+.living-body,
+.living-glow,
+.living-run,
+.living-run > span { position: absolute; inset: 0; display: block }
+.living svg { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible }
+
+
+/* Drawn and blurred once. A beat only changes how much of it shows. */
+.living-glow { opacity: 0 }
+
+/* A window slides along the line while the bright copy behind it slides back, so the light seems to run along it. */
+.living-run {
+  right: auto;
+  width: 46%;
+  overflow: hidden;
+  opacity: 0;
+}
+/* Soft edges for the light, where the mark is large enough to see them. A mask is dear, so small marks go without. */
+.living-large .living-run {
+  -webkit-mask-image: linear-gradient(to right, transparent, #000 45%, #000 80%, transparent);
+  mask-image: linear-gradient(to right, transparent, #000 45%, #000 80%, transparent);
+}
+.living-run > span { right: auto; width: calc(100% / 0.46) }
+
+.living-signal {
+  position: absolute;
+  top: 50%;
+  left: 88.8%;
+  width: 16%;
+  aspect-ratio: 1;
+  margin: -8% 0 0 -8%;
+  border-radius: 999px;
+  background: var(--living-dot);
+  opacity: 0;
+}
+
+:root[data-beat] .living-body, #boot .living-body { animation: beat-swell var(--beat) infinite }
+:root[data-beat] .living-glow, #boot .living-glow { animation: beat-glow var(--beat) infinite }
+:root[data-beat] .living-run, #boot .living-run { animation: beat-run var(--beat) linear infinite }
+:root[data-beat] .living-run > span, #boot .living-run > span { animation: beat-run-back var(--beat) linear infinite }
+:root[data-beat] .living-signal, #boot .living-signal { animation: beat-signal var(--beat) infinite }
+
+/*
+ * The loop has 120 ticks of a thirtieth of a second. The heart itself moves smoothly, up to tick 18. What follows it
+ * changes on the ticks only, so everything changes together: light from tick 8 to 34, glow until 42, signal from 28.
+ */
+@keyframes beat-swell {
+  0%, 15%, 100% { transform: scale(1); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1) }
+  3.3333% { transform: scale(1.085); animation-timing-function: ease-in-out }
+  6.6667% { transform: scale(1.01); animation-timing-function: ease-in-out }
+  10% { transform: scale(1.055); animation-timing-function: cubic-bezier(0.3, 0, 0.3, 1) }
+}
+@keyframes beat-glow {
+  0%, 100% { opacity: 0; animation-timing-function: ease-out }
+  3.3333% { opacity: 0.95; animation-timing-function: ease-in-out }
+  6.6667% { opacity: 0.6; animation-timing-function: ease-in-out }
+  10% { opacity: 0.85; animation-timing-function: steps(12) }
+  20% { opacity: 0.4; animation-timing-function: steps(18) }
+  35% { opacity: 0 }
+}
+@keyframes beat-run {
+  0%, 6.6667% { opacity: 1; transform: translateX(-100%); animation-timing-function: steps(26) }
+  28.3333%, 100% { opacity: 1; transform: translateX(218%) }
+}
+@keyframes beat-run-back {
+  0%, 6.6667% { transform: translateX(46%); animation-timing-function: steps(26) }
+  28.3333%, 100% { transform: translateX(-100.28%) }
+}
+@keyframes beat-signal {
+  0%, 23.3333% { opacity: 0; transform: scale(1) }
+  24.1667% { opacity: 0.6; transform: scale(1); animation-timing-function: steps(5) }
+  28.3333% { opacity: 0.24; transform: scale(2.1); animation-timing-function: steps(8) }
+  35%, 100% { opacity: 0; transform: scale(2.7) }
+}
+
+/* Stopped by hand, or by the device. */
+:root[data-heartbeat='still'] :is(.living-body, .living-glow, .living-run, .living-run > span, .living-signal),
+:root[data-paused] :is(.living-body, .living-glow, .living-run, .living-run > span, .living-signal) { animation: none !important }
+@media (prefers-reduced-motion: reduce) {
+  .living-body, .living-glow, .living-run, .living-run > span, .living-signal { animation: none !important }
+}

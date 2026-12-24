@@ -9,9 +9,11 @@ import { createRoot } from 'react-dom/client'
 import { RouterProvider } from 'react-router/dom'
 import { router } from '@/app/router'
 import { preload } from '@/app/screens'
+import { startHeartbeat } from '@/store/heartbeat'
 import { startThemeSync } from '@/store/theme'
 
 startThemeSync()
+startHeartbeat()
 // The screen in the address is fetched together with the frame around it, not after it.
 preload(window.location.pathname, { asked: true })
 

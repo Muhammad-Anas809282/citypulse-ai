@@ -47,7 +47,7 @@ export function Topbar() {
       {child && item ? (
         <Link to={item.path} aria-label={`Back to ${item.label}`} className="-ml-1 flex h-11 min-w-0 items-center gap-2 rounded-sm pr-2 text-body font-semibold md:hidden"><ArrowLeft size={21} aria-hidden className="shrink-0" /><span className="truncate">{item.label}</span></Link>
       ) : (
-        <Link to={homePath} aria-label="CityPulse AI home" className="flex h-11 min-w-0 items-center overflow-hidden rounded-sm px-1 md:hidden"><Logo size="sm" /></Link>
+        <Link to={homePath} aria-label="CityPulse AI home" className="-ml-2 flex h-11 min-w-0 items-center overflow-hidden rounded-sm px-3 md:hidden"><Logo size="sm" /></Link>
       )}
       <Breadcrumb />
       <div className="flex-1" />

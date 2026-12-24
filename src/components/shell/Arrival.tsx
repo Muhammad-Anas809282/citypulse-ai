@@ -1,5 +1,6 @@
 import { useEffect } from 'react'
 import { useNavigationType } from 'react-router'
+import { landed } from '@/boot/landed'
 import { locate } from '@/config/navigation'
 
 const REGION = 'arrival'
@@ -15,6 +16,7 @@ let arrivedAt: string | null = null
  */
 export function Arrival({ pathname }: { pathname: string }) {
   const opened = useNavigationType() === 'POP'
+  useEffect(landed, [])
   useEffect(() => {
     // The first page is the browser's own to announce.
     const known = arrivedAt === pathname || (arrivedAt === null && opened)

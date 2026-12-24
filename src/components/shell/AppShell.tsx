@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect } from 'react'
 import { Outlet, ScrollRestoration, useLocation } from 'react-router'
 import { fetchWhenIdle, preload } from '@/app/screens'
+import { landed } from '@/boot/landed'
 import { locate, tabsFor } from '@/config/navigation'
 import { cn } from '@/lib/cn'
 import { useGuide } from '@/store/guide'
@@ -33,6 +34,11 @@ export default function AppShell() {
     const label = locate(pathname).label
     document.title = label ? `${label} · CityPulse AI` : 'CityPulse AI'
   }, [pathname])
+  // Normally the first screen ends the loading screen. If its file is late, the menu is ready all the same.
+  useEffect(() => {
+    const timer = setTimeout(landed, 700)
+    return () => clearTimeout(timer)
+  }, [])
   // The main screens of a role and the search window are one press away, so they are fetched once this one has settled.
   useEffect(() => fetchWhenIdle(() => {
     tabsFor(role).forEach((t) => preload(t.item.path))

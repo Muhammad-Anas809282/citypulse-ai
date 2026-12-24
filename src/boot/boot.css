@@ -1,0 +1,66 @@
+/*
+ * The loading screen. It is written into index.html, before the app's own styles, which reset margins, line heights
+ * and buttons when they arrive. So everything is said here in full, and nothing jumps.
+ */
+#boot { position: fixed; inset: 0; z-index: 100; display: grid; grid-template-rows: 1fr auto; overflow: hidden; color: #fff; background: radial-gradient(38rem 30rem at 50% 38%, var(--navy-glow), transparent 72%) var(--navy); font: 400 15px/1.5 'Public Sans Variable', system-ui, sans-serif; -webkit-font-smoothing: antialiased }
+/* As weak as can be, so that everything below may differ. It still beats the resets of the app, which are in a layer. */
+:where(#boot *) { box-sizing: border-box; margin: 0; padding: 0; line-height: 1.5 }
+:where(#boot svg) { display: block; max-width: none }
+#boot[data-state='done'] { pointer-events: none }
+
+/* Behind the words. */
+.boot-back { position: absolute; inset: 0 }
+/*
+ * City blocks that fade into the night, all in one picture without a mask, and roads that answer the heartbeat.
+ *
+ * This screen is up exactly while the computer is busiest, and every changed picture takes time away from opening the
+ * app. Measured with three windows opening at once on a busy laptop, a version where all of this moved all the time
+ * made the app open twice as late. So: no masks; mark, streets and rooftops all move in the first 1.5 seconds of each
+ * heartbeat, on the same thirtieth of a second, and then rest; only the small bar never stops. Measure again before
+ * adding anything.
+ */
+.boot-grid { position: absolute; inset: 0; background: radial-gradient(46rem 32rem at 50% 40%, transparent, var(--navy) 78%), linear-gradient(color-mix(in srgb, var(--vein-main) 20%, transparent) 1px, transparent 1px) 50% 0 / 48px 48px, linear-gradient(90deg, color-mix(in srgb, var(--vein-main) 20%, transparent) 1px, transparent 1px) calc(50% + 24px) 0 / 48px 48px }
+.boot-roads { position: absolute; top: 0; left: 50%; width: 960px; height: 624px; margin-left: -480px; opacity: 0.12; animation: boot-roads 8s infinite }
+.boot-roads + .boot-roads { animation-delay: -4s }
+
+.boot-words { position: relative; display: grid; align-content: center; justify-items: center; padding: 24px 20px 12px; text-align: center }
+.boot-words .living { height: clamp(64px, 13vh, 104px) }
+.boot-name { width: min(15.5rem, 66vw); height: auto; margin-top: 22px }
+.boot-promise { margin-top: 12px; color: var(--side-ink-2); text-wrap: balance }
+.boot-bar { position: relative; width: 11rem; height: 3px; margin-top: 30px; overflow: hidden; border-radius: 9px; background: color-mix(in srgb, var(--electric) 18%, transparent) }
+.boot-bar i { position: absolute; inset: 0; width: 45%; border-radius: 9px; background: linear-gradient(90deg, transparent, var(--electric-deep), var(--electric)); animation: boot-bar 1.6s steps(48) infinite }
+.boot-note { margin-top: 14px; max-width: 24rem; font-weight: 600; text-wrap: balance }
+.boot-words button { display: none; min-height: 44px; margin-top: 16px; padding: 0 20px; border: 0; border-radius: 9px; background: var(--side-accent); color: var(--side); font: 600 15px/1 'Public Sans Variable', system-ui, sans-serif; cursor: pointer }
+.boot-words button:focus-visible { outline: 2px solid #fff; outline-offset: 3px }
+
+/* The rooftops of Karachi, drawn as one line with a heartbeat in the middle. A light runs along it. */
+.boot-city { position: relative; height: clamp(72px, 19vh, 168px); margin-bottom: clamp(12px, 4vh, 44px) }
+.boot-line { position: absolute; top: 0; left: 50%; height: 100%; aspect-ratio: 1600 / 220; transform: translateX(-50%); overflow: visible; fill: none; stroke-width: 2.4; stroke-linejoin: round; stroke-linecap: round }
+.boot-light { position: absolute; inset: -20px auto -20px 0; width: 22%; overflow: hidden; opacity: 0; animation: boot-light 4s infinite }
+.boot-light > span { position: absolute; inset: 20px auto 20px 0; width: calc(100% / 0.22); animation: boot-light-back 4s infinite }
+
+/* Too much to do: boot.js has noticed that the computer answers late. */
+#boot[data-calm] :is(.living *, .boot-roads, .boot-light, .boot-light > span) { animation: none !important }
+
+/* Slow, offline or broken: the words change and there is a way on. */
+#boot:is([data-state='failed'], [data-state='offline']) .boot-bar { display: none }
+#boot:is([data-state='failed'], [data-state='offline']) .boot-note { margin-top: 28px }
+#boot:is([data-state='slow'], [data-state='failed']) button { display: block }
+#boot:is([data-state='failed'], [data-state='offline']) :is(.living *, .boot-roads, .boot-light) { animation: none !important }
+
+@keyframes boot-roads { 0%, 100% { opacity: 0.12; animation-timing-function: steps(8) } 3.3333% { opacity: 0.85; animation-timing-function: steps(1) } 8.3333% { opacity: 0.85; animation-timing-function: steps(24) } 18.3333% { opacity: 0.12 } }
+@keyframes boot-bar { from { transform: translateX(-100%) } to { transform: translateX(222%) } }
+@keyframes boot-light { 0%, 1.6667% { opacity: 1; transform: translateX(-100%); animation-timing-function: steps(42) } 36.6667%, 100% { opacity: 1; transform: translateX(455%) } }
+@keyframes boot-light-back { 0%, 1.6667% { transform: translateX(22%); animation-timing-function: steps(42) } 36.6667%, 100% { transform: translateX(-100.1%) } }
+
+/* Whoever stopped the logo sees a quiet screen, with only the bar to show that something is happening. */
+:root[data-heartbeat='still'] #boot :is(.boot-roads, .boot-light, .boot-light > span) { animation: none }
+@media (prefers-reduced-motion: reduce) {
+  #boot :is(.boot-roads, .boot-light, .boot-light > span, .boot-bar i) { animation: none }
+  .boot-bar { display: none }
+}
+@media (max-height: 26rem) {
+  .boot-city { height: 56px; margin-bottom: 8px }
+  .boot-name { margin-top: 12px }
+  .boot-bar { margin-top: 14px }
+}

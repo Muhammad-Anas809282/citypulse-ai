@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { createBrowserRouter, type RouteObject } from 'react-router'
+import { Landed } from '@/boot/landed'
 import { FrameFallback, PageFallback } from '@/components/shell/ScreenFallback'
 import { childScreens, navItems } from '@/config/navigation'
 import { homePath } from '@/config/public'
@@ -25,7 +26,7 @@ const childRoutes: RouteObject[] = childScreens.map((child) => {
 // The public site and the full-screen pages: open to everyone, outside the menu.
 const openRoutes: RouteObject[] = Object.entries(openPages).map(([path, { Screen }]) => ({
   path,
-  element: <Suspense fallback={path === '/' ? <div className="min-h-dvh bg-harbour" /> : <PageFallback />}><Screen /></Suspense>,
+  element: <Suspense fallback={<PageFallback night={path === '/'} />}><Screen /><Landed /></Suspense>,
 }))
 
 const AppShell = shell.Screen

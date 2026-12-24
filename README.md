@@ -8,7 +8,7 @@ All ten phases are built.
 ```
 npm install
 npm run dev        # http://localhost:5180
-npm test           # contrast, access rules, navigation, demo data, community, reporting, map, score, route, commute, department, platform, public site, small-screen and guided demo rules, stores
+npm test           # contrast, access rules, navigation, demo data, community, reporting, map, score, route, commute, department, platform, public site, small-screen and guided demo rules, heartbeat and loading screen, stores
 npm run build
 vercel deploy --prod # publishes this folder to citypulse-ai.vercel.app
 ```
@@ -56,6 +56,7 @@ play the demo once.
 | `src/data/source.ts` | `CityDataSource`, the interface a real API will implement, with live events shaped like Socket.IO messages |
 | `src/data/ai` | The simulated AI: its vocabulary, `triageService`, `insightService`, `routeAnalyst`, the portal's `risk`, `evidence` and `performance` readers, and administration's `forecast` and `moderation`, the pieces Gemini replaces |
 | `src/data/routing` | `routeService`, the door to route planning. It runs in a web worker, so the map stays smooth. Also the road network and the demo bus lines |
+| `src/boot`, `vite.config.ts` | The loading screen, written into `index.html` so that it shows before any script |
 | `src/data/geo`, `src/data/signals.ts` | District borders and road lines from OpenStreetMap contributors (ODbL), and the invented readings drawn on them |
 | `src/data/mediaStore.ts` | Uploaded photos and videos, kept in this browser's IndexedDB |
 | `src/data/auth.ts` | Simulated phone sign-in. Accounts stay in this browser |

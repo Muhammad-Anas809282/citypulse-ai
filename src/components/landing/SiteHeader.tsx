@@ -8,6 +8,7 @@ import { cn } from '@/lib/cn'
 import { useViewer } from '@/store/community'
 import { useOfficial } from '@/store/directory'
 import { useAdminPerson, useSession } from '@/store/session'
+import { HeartbeatSwitch } from '../brand/HeartbeatSwitch'
 import { Logo } from '../brand/Logo'
 import { wizardPath } from '../report/paths'
 import { ThemeSwitch } from '../shell/ThemeSwitch'
@@ -53,7 +54,7 @@ export function SiteHeader({ overNight = false }: { overNight?: boolean }) {
   return (
     <header data-theme={clear ? 'dark' : undefined} className={cn('fixed inset-x-0 top-0 z-50 text-ink transition-[background-color,box-shadow] duration-200 ease-out', clear ? 'bg-transparent' : 'bg-surface shadow-card')}>
       <div className="mx-auto flex h-18 max-w-[88rem] items-center gap-2 px-4 sm:px-8">
-        <Link to="/" aria-label="CityPulse AI, public site" onClick={() => window.scrollTo({ top: 0 })} className="hit relative mr-auto rounded-sm xl:mr-5"><Logo size="sm" tone={clear ? 'on-dark' : 'colour'} /></Link>
+        <Link to="/" aria-label="CityPulse AI, public site" onClick={() => window.scrollTo({ top: 0 })} className="hit relative mr-auto inline-flex rounded-sm xl:mr-5"><Logo size="sm" tone={clear ? 'on-dark' : 'colour'} /></Link>
         <nav aria-label="Main" className="mr-auto hidden xl:block"><ul className="flex"><Menus /></ul></nav>
         {/* It is in the footer too, so it gives way first. */}
         <div className="max-[86rem]:hidden"><ThemeSwitch /></div>
@@ -70,7 +71,7 @@ export function SiteHeader({ overNight = false }: { overNight?: boolean }) {
                 <Button asChild size="lg" trailingIcon={ArrowRight}><EnterLink to={wizardPath()} onClick={() => setOpen(false)}>Report a problem</EnterLink></Button>
                 <Door className="h-13" onGo={() => setOpen(false)} />
               </div>
-              <div className="mt-auto flex items-center justify-between gap-3 pt-8 text-small text-ink-3">{can(role, 'report.create') ? 'Demonstration platform' : 'You are viewing as staff'}<ThemeSwitch /></div>
+              <div className="mt-auto flex items-center justify-between gap-3 pt-8 text-small text-ink-3">{can(role, 'report.create') ? 'Demonstration platform' : 'You are viewing as staff'}<span className="flex items-center gap-1"><HeartbeatSwitch /><ThemeSwitch /></span></div>
             </Dialog.Content>
           </Dialog.Portal>
         </Dialog.Root>

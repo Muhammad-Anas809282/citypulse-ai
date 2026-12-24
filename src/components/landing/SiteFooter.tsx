@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { aboutPath, demoPath, siteNav } from '@/config/public'
+import { HeartbeatSwitch } from '../brand/HeartbeatSwitch'
 import { Logo } from '../brand/Logo'
 import { staffSignInPath } from '../department/paths'
 import { wizardPath } from '../report/paths'
@@ -43,7 +44,7 @@ export function SiteFooter() {
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-t border-vein pt-7 text-small text-ink-3">
           <p className="max-w-2xl">© 2026 CityPulse AI. A hackathon demonstration, not run by any Karachi department. Roads and maps from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-ink-2 underline underline-offset-3 hover:text-ink">OpenStreetMap contributors</a>.</p>
-          <ThemeSwitch />
+          <div className="flex items-center gap-1"><HeartbeatSwitch /><ThemeSwitch /></div>
         </div>
       </Column>
     </footer>

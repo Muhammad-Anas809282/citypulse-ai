@@ -1,6 +1,7 @@
 import { Compass, Lock, RefreshCw, WifiOff } from 'lucide-react'
 import { useEffect, useRef } from 'react'
 import { Link, useLocation, useRouteError } from 'react-router'
+import { Landed } from '@/boot/landed'
 import { staffSignInPath } from '@/components/department/paths'
 import { useRoleSwitch } from '@/components/shell/useRoleSwitch'
 import { Button, Card, EmptyState } from '@/components/ui'
@@ -77,4 +78,4 @@ function Failed({ inside }: { inside: boolean }) {
 export const ScreenError = () => <Failed inside />
 
 /** In place of everything, when there is no frame to stand in. */
-export const RouteError = () => <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-4"><Failed inside={false} /></main>
+export const RouteError = () => <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-4"><Failed inside={false} /><Landed /></main>

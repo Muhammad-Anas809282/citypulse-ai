@@ -1,4 +1,4 @@
-import { ArrowLeftRight, Check, ChevronsUpDown, CirclePlay, Globe, LogIn, LogOut } from 'lucide-react'
+import { Activity, ArrowLeftRight, Check, ChevronsUpDown, CirclePlay, Globe, LogIn, LogOut } from 'lucide-react'
 import { DropdownMenu } from 'radix-ui'
 import { useNavigate } from 'react-router'
 import { demoPath } from '@/config/public'
@@ -7,6 +7,7 @@ import type { CityDataSource } from '@/data/source'
 import { useCityData } from '@/data/useCityData'
 import type { Role } from '@/domain/types'
 import { cn } from '@/lib/cn'
+import { useHeartbeat } from '@/store/heartbeat'
 import { useViewer } from '@/store/community'
 import { useDepartment, useOfficial } from '@/store/directory'
 import { useAdminPerson, useSession } from '@/store/session'
@@ -23,6 +24,7 @@ export function RoleSwitcher({ collapsed }: { collapsed?: boolean }) {
   const department = useDepartment(official?.departmentId ?? '')
   const viewer = useViewer()
   const navigate = useNavigate()
+  const { still, setStill } = useHeartbeat()
   const switchRole = useRoleSwitch()
   const { data: personas } = useCityData(allPersonas)
   const guest = role === 'citizen' ? !viewer : role === 'official' ? !official : !admin
@@ -66,6 +68,10 @@ export function RoleSwitcher({ collapsed }: { collapsed?: boolean }) {
           <DropdownMenu.Separator className="my-1.5 h-px bg-line" />
           <DropdownMenu.Item onSelect={() => navigate(demoPath)} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-body font-semibold outline-none data-[highlighted]:bg-hover"><CirclePlay size={18} aria-hidden className="text-ink-3" />Guided demo</DropdownMenu.Item>
           <DropdownMenu.Item onSelect={() => navigate('/')} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-body font-semibold outline-none data-[highlighted]:bg-hover"><Globe size={18} aria-hidden className="text-ink-3" />Public website</DropdownMenu.Item>
+          <DropdownMenu.CheckboxItem checked={!still} onCheckedChange={(moving) => setStill(!moving)} onSelect={(e) => e.preventDefault()} className="flex min-h-11 cursor-pointer items-center gap-3 rounded-md px-2.5 text-body font-semibold outline-none data-[highlighted]:bg-hover motion-reduce:hidden">
+            <Activity size={18} aria-hidden className="text-ink-3" /><span className="flex-1">Moving logo</span>
+            <DropdownMenu.ItemIndicator><Check size={18} aria-hidden className="text-primary" /></DropdownMenu.ItemIndicator>
+          </DropdownMenu.CheckboxItem>
           {role === 'citizen' && (
             <>
               <DropdownMenu.Item

@@ -4,7 +4,8 @@ import { ArrowRight, Check, Download, RotateCcw, X } from 'lucide-react'
 import { useRef } from 'react'
 import { Link } from 'react-router'
 import { CoastLines } from '@/components/brand/CoastLines'
-import { Logo, LogoMark, markSvg } from '@/components/brand/Logo'
+import { HeartbeatSwitch } from '@/components/brand/HeartbeatSwitch'
+import { LivingMark, Logo, LogoMark, markSvg } from '@/components/brand/Logo'
 import { Reveal } from '@/components/motion/Reveal'
 import { Section } from '@/components/PageHeader'
 import { Button, Card, CardHeader } from '@/components/ui'
@@ -78,6 +79,13 @@ const anatomy = [
   { title: 'The signal', body: 'One bougainvillea dot, where a reading leaves the city and reaches someone who can fix it.' },
 ]
 
+const beat = [
+  { title: 'Two beats, then rest', body: 'The mark swells twice, like a heart, every four seconds. It never flashes.' },
+  { title: 'The light runs out', body: 'It follows the pulse line from the ring to the dot, and the dot answers: the reading has left.' },
+  { title: 'Cyan and blue, only here', body: 'The electric glow belongs to the heartbeat. It is never used for text, buttons or states.' },
+  { title: 'Still when asked', body: 'It rests on devices that ask for less motion, and for anybody who stops it. At rest it is the mark above.' },
+]
+
 const voice = [
   { yes: 'KWSC assigned a field officer to this drain.', no: 'Your ticket status has been updated.', why: 'Name who is acting and on what.' },
   { yes: 'AI suggests: flooding, 92% sure. Change it if this is wrong.', no: 'Our AI has classified your issue.', why: 'AI suggests, people decide.' },
@@ -103,6 +111,23 @@ export default function Brand() {
         </Card>
       </Section>
 
+      <Section title="The living mark" description="On screen the logo has a heartbeat, everywhere the same. Print and downloads stay still." from="right">
+        <Card padded={false} className="grid overflow-hidden md:grid-cols-[1.3fr_1fr]">
+          <dl className="divide-y divide-line px-6 max-md:order-last">
+            {beat.map((b) => (
+              <div key={b.title} className="py-5">
+                <dt className="display-face text-h3">{b.title}</dt>
+                <dd className="mt-1 text-body text-ink-2">{b.body}</dd>
+              </div>
+            ))}
+          </dl>
+          <div data-theme="dark" className="relative grid place-items-center bg-harbour p-14 text-ink">
+            <LivingMark tone="on-dark" className="living-large h-32" />
+            <HeartbeatSwitch className="absolute right-2 bottom-2" />
+          </div>
+        </Card>
+      </Section>
+
       <section className="mt-12">
         <Reveal from="left" className="mb-4 max-w-2xl">
           <h2 className="text-h2">Lockups</h2>
@@ -111,7 +136,7 @@ export default function Brand() {
         <Reveal stagger from="centre" className="grid gap-5 md:grid-cols-3">
           {plates.map((p) => (
             <Card key={p.variant} padded={false} className="overflow-hidden">
-              <div data-theme={p.theme} className={cn('grid h-40 place-items-center', p.className)}><Logo tone={p.tone} /></div>
+              <div data-theme={p.theme} className={cn('grid h-40 place-items-center', p.className)}><Logo still tone={p.tone} /></div>
               <div className="flex items-center justify-between gap-2 border-t border-line py-2 pr-2 pl-4">
                 <span className="text-body font-semibold">{p.name}</span>
                 <Button size="sm" variant="ghost" icon={Download} aria-label={`Download the ${p.name.toLowerCase()} mark as SVG`} onClick={() => downloadMark(p.variant)}>SVG</Button>

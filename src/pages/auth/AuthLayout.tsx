@@ -1,6 +1,7 @@
 import { motion, useReducedMotion } from 'motion/react'
 import { useEffect, type ReactNode } from 'react'
 import { Link } from 'react-router'
+import { HeartbeatSwitch } from '@/components/brand/HeartbeatSwitch'
 import { Logo } from '@/components/brand/Logo'
 import { Scene } from '@/components/media/Scene'
 import { ThemeSwitch } from '@/components/shell/ThemeSwitch'
@@ -43,7 +44,7 @@ export function AuthLayout({ title, aside, steady, children }: { title: string; 
         <div className="relative">{aside}</div>
       </div>
       <div className="flex flex-col p-4 sm:p-6">
-        <div className="flex justify-end"><ThemeSwitch /></div>
+        <div className="flex items-center justify-end gap-1"><HeartbeatSwitch /><ThemeSwitch /></div>
         <main className={cn('mx-auto flex w-full max-w-lg flex-1 flex-col py-8', steady ? 'lg:pt-[10vh]' : 'justify-center')}>{children}</main>
       </div>
       <Toaster />

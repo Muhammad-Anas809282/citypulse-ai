@@ -10,6 +10,7 @@
     <meta property="og:description" content="Photograph the flooded road, the dark street or the open manhole, and watch it get fixed. A hackathon demonstration." />
     <meta property="og:type" content="website" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <!--boot-style-->
     <script>
       // Set the theme before first paint so a dark-mode visitor never sees a light flash.
       try {
@@ -17,10 +18,14 @@
         var pref = saved && saved.state ? saved.state.preference : 'system'
         var dark = pref === 'dark' || (pref !== 'light' && matchMedia('(prefers-color-scheme: dark)').matches)
         document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+        // Somebody who stopped the logo wants a quiet loading screen too.
+        var beat = JSON.parse(localStorage.getItem('citypulse.heartbeat') || 'null')
+        if (beat && beat.state && beat.state.still) document.documentElement.dataset.heartbeat = 'still'
       } catch (e) {}
     </script>
   </head>
   <body>
+    <!--boot-->
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

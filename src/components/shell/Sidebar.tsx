@@ -6,7 +6,7 @@ import { cn } from '@/lib/cn'
 import { useMedia, widths } from '@/lib/useMedia'
 import { useReturnFocus } from '@/lib/useReturnFocus'
 import { useUi } from '@/store/ui'
-import { Logo, LogoMark } from '../brand/Logo'
+import { LivingMark, Logo } from '../brand/Logo'
 import { Tooltip } from '../ui/Overlay'
 import { RoleSwitcher } from './RoleSwitcher'
 import { SidebarNav } from './SidebarNav'
@@ -23,10 +23,10 @@ export function Sidebar() {
   return (
     <aside className={cn('fixed inset-y-0 left-0 z-30 hidden flex-col bg-side text-side-ink transition-[width] duration-200 ease-out md:flex', collapsed ? 'w-18' : 'w-66')}>
       <div className={cn('flex h-16 shrink-0 items-center gap-2 px-3', collapsed ? 'justify-center' : 'justify-between pl-5')}>
-        {!collapsed && <Link to={homePath} aria-label="CityPulse AI home" className="rounded-sm focus-visible:outline-side-accent"><Logo size="sm" tone="on-dark" /></Link>}
+        {!collapsed && <Link to={homePath} aria-label="CityPulse AI home" className="inline-flex rounded-sm focus-visible:outline-side-accent"><Logo size="sm" tone="on-dark" /></Link>}
         <Tooltip side="right" content={label}>
           <button type="button" aria-label={label} aria-expanded={desktop ? !collapsed : undefined} aria-haspopup={desktop ? undefined : 'dialog'} onClick={desktop ? toggleSidebar : () => setMobileNavOpen(true)} className={cn(sideButton, 'group')}>
-            {collapsed ? <LogoMark tone="on-dark" className="h-6 text-side-ink" /> : <PanelLeft size={19} aria-hidden />}
+            {collapsed ? <LivingMark tone="on-dark" className="h-6 text-side-ink" /> : <PanelLeft size={19} aria-hidden />}
           </button>
         </Tooltip>
       </div>

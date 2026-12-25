@@ -1,6 +1,7 @@
 import { RefreshCw } from 'lucide-react'
 import { useEffect } from 'react'
 import { Outlet, useLocation } from 'react-router'
+import { Landed } from '@/boot/landed'
 import { PageFallback } from '@/components/shell/ScreenFallback'
 import { Button, Card, EmptyState } from '@/components/ui'
 import type { LiveCity } from '@/data/live/socket'
@@ -59,6 +60,7 @@ function LiveScreens() {
   if (status === 'asking') return <PageFallback />
   return (
     <main className="mx-auto grid min-h-dvh max-w-lg place-items-center p-4">
+      <Landed />
       <Card className="w-full">
         <EmptyState heading="h1" icon={RefreshCw} title="The platform did not answer" action={<Button onClick={() => void arrive()}>Try again</Button>}>
           Check your connection, then try again.

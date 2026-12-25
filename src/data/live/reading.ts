@@ -1,4 +1,5 @@
 import type { Admin } from '@/domain/platform'
+import type { CityToday } from '@/domain/showcase'
 import type { Official } from '@/domain/operations'
 import type { AppNotification, Category, Citizen, Comment, Department, Engagement, Report } from '@/domain/types'
 import type { CitySnapshot, CityDataSource } from '../source'
@@ -76,5 +77,6 @@ export const reading: Partial<CityDataSource> = {
     }
   },
 
+  loadToday: () => http.get<CityToday>('/public/today'),
   loadCity: () => http.get<CitySnapshot>('/city'),
 }

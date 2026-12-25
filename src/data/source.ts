@@ -7,6 +7,7 @@ import { messageFor, reminderMessage, stepMessages, updateMessage, type AdminAct
 import type { Admin, Appeal, RosterLine, StaffRequest } from '@/domain/platform'
 import type { JobRecord } from '@/domain/performance'
 import type { PulseDay } from '@/domain/pulse'
+import type { CityToday } from '@/domain/showcase'
 import { disputeReasons } from '@/domain/report'
 import type { NewReport } from '@/domain/reporting'
 import type { AppNotification, Category, Citizen, Comment, CommunityEvent, CommunitySnapshot, Department, DepartmentId, Flag, Persona, Report, ReportStatus, Role, StatusEvent } from '@/domain/types'
@@ -106,6 +107,8 @@ export interface CityDataSource {
   sendAppeal(appeal: Appeal): Promise<void>
   /** Someone who works at a department asks to be let in. */
   askForAccess(request: StaffRequest): Promise<void>
+  /** The city's figures as a server counted them, for visitors who may not see the jobs behind them. Null when this browser has everything and can count for itself. */
+  loadToday(): Promise<CityToday | null>
   /** Live updates. Returns a function that stops listening. */
   subscribe(listener: (event: CommunityEvent) => void): () => void
 }
@@ -322,6 +325,7 @@ function createMockCityData(): CityDataSource {
     sendFlag: () => pause(150),
     sendAppeal: () => pause(150),
     askForAccess: () => pause(400),
+    loadToday: async () => null,
 
     subscribe: (listener) => {
       listeners.add(listener)

@@ -3,8 +3,10 @@ import gsap from 'gsap'
 import { ArrowRight } from 'lucide-react'
 import { AnimatePresence, motion } from 'motion/react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { cityData } from '@/data/source'
 import { shareText } from '@/domain/performance'
-import { cityToday, latestMoments, type Moment } from '@/domain/showcase'
+import { cityToday, latestMoments, type CityToday, type Moment } from '@/domain/showcase'
+import { isLive } from '@/lib/mode'
 import { ease } from '@/lib/motion'
 import { useNow } from '@/lib/time'
 import { usePublicReports } from '@/store/community'
@@ -108,10 +110,13 @@ export function RightNow() {
   const now = useNow()
   const reports = usePublicReports()
   const { history, loadHistory } = useOperations()
+  const [told, setTold] = useState<CityToday | null>(null)
   useEffect(() => {
-    void loadHistory()
+    // A visitor may not see the jobs behind the figures, so a server counts them. Without its answer the sentence is shorter.
+    if (isLive) void cityData.loadToday().then(setTold, () => undefined)
+    else void loadHistory()
   }, [loadHistory])
-  const today = useMemo(() => cityToday(reports, history, now), [reports, history, now])
+  const today = useMemo(() => told ?? cityToday(reports, history, now), [told, reports, history, now])
   const { fixHours, agreed } = today.month
   return (
     <Part label="Karachi right now">
@@ -127,7 +132,7 @@ export function RightNow() {
           </Reveal>
           <Reveal from="below" className="mt-9 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Button asChild variant="secondary" trailingIcon={ArrowRight}><EnterLink to="/citizen/feed">Read the home feed</EnterLink></Button>
-            <p className="text-small text-ink-3">Counted live from this demo’s own reports and its last four weeks of repairs.</p>
+            <p className="text-small text-ink-3">{isLive ? 'Counted from the reports on this platform, and four weeks of repairs.' : 'Counted live from this demo’s own reports and its last four weeks of repairs.'}</p>
           </Reveal>
         </div>
         <Reveal from="right"><JustIn /></Reveal>

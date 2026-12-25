@@ -14,6 +14,7 @@ import { Showcases } from '@/components/landing/Showcases'
 import { SiteFooter } from '@/components/landing/SiteFooter'
 import { SiteHeader } from '@/components/landing/SiteHeader'
 import { SitePage } from '@/components/landing/SitePage'
+import { isLive } from '@/lib/mode'
 
 export default function Landing() {
   useEffect(() => {
@@ -31,7 +32,8 @@ export default function Landing() {
         <CommuteDemo />
         <ForCitizens />
         <ForDepartments />
-        <Impact />
+        {/* Its twelve weeks are invented, which only the demo may show. */}
+        {!isLive && <Impact />}
         <Questions />
         <Closing />
       </main>

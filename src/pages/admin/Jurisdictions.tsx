@@ -19,7 +19,7 @@ import type { DepartmentId } from '@/domain/types'
 import { addZone, giveDistrict, mergeZone, renameZone, zoneChanges, zoneProblems, zonesReady } from '@/domain/zones'
 import { cn } from '@/lib/cn'
 import { useLast } from '@/lib/useLast'
-import { saveZones } from '@/store/admin'
+import { afterSaving, saveZones } from '@/store/admin'
 import { toast } from '@/store/toast'
 
 /** The built-up city, the same first view as every other map. */
@@ -104,7 +104,7 @@ function Editor({ departmentId, saved, onDepartment }: { departmentId: Departmen
   const save = () => {
     if (!saveZones([...all.filter((z) => z.departmentId !== departmentId), ...own], departmentId, moves)) return
     setMoves({})
-    toast.success('The new boundaries are in force', `${department.shortName} sees every report in its new office.`)
+    afterSaving(() => toast.success('The new boundaries are in force', `${department.shortName} sees every report in its new office.`))
   }
   const change = (id: DepartmentId) => (dirty ? setAsking(id) : onDepartment(id))
   return (

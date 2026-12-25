@@ -13,7 +13,7 @@ import { departmentIdFor, departmentProblems } from '@/domain/platform'
 import type { CategoryId, Department } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { useLast } from '@/lib/useLast'
-import { addOfficer, saveDepartment } from '@/store/admin'
+import { addOfficer, afterSaving, saveDepartment } from '@/store/admin'
 import { toast } from '@/store/toast'
 
 function DepartmentForm({ department, close }: { department?: Department; close: (id?: string) => void }) {
@@ -28,7 +28,7 @@ function DepartmentForm({ department, close }: { department?: Department; close:
   const save = () => {
     if (Object.keys(problems).length) return setAsked(true)
     if (!saveDepartment({ id: department?.id, ...form }, takes)) return
-    toast.success(department ? 'Department saved' : `${form.shortName.trim()} is on the platform`, department ? 'Every screen uses it from now on.' : 'It has one office for the whole city. Add officers, and let its staff in.')
+    afterSaving(() => toast.success(department ? 'Department saved' : `${form.shortName.trim()} is on the platform`, department ? 'Every screen uses it from now on.' : 'It has one office for the whole city. Add officers, and let its staff in.'))
     close(department?.id ?? departmentIdFor(form.shortName))
   }
   return (
@@ -63,7 +63,7 @@ function OfficerForm({ department, close }: { department: Department; close: () 
     const zone = own.find((z) => z.id === zoneId)
     if (errors.name || errors.post || !zone) return setAsked(true)
     const at = districts.find((d) => zone.districts.includes(d.id))?.label ?? [24.8934, 67.0683]
-    if (addOfficer({ id: `${department.id}-${crypto.randomUUID().slice(0, 8)}`, name: name.trim(), post: post.trim(), departmentId: department.id, zoneId, skills, capacity: 3, onShift: true, at })) toast.success(`${name.trim()} can be given jobs`, `They start in ${zone.name}.`)
+    if (addOfficer({ id: `${department.id}-${crypto.randomUUID().slice(0, 8)}`, name: name.trim(), post: post.trim(), departmentId: department.id, zoneId, skills, capacity: 3, onShift: true, at })) afterSaving(() => toast.success(`${name.trim()} can be given jobs`, `They start in ${zone.name}.`))
     close()
   }
   return (

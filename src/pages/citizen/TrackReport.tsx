@@ -134,7 +134,8 @@ function Tracking({ report }: { report: Report }) {
       </Reveal>
       <div className="grid grid-cols-1 items-start gap-6 xl:grid-cols-[minmax(0,1fr)_20rem] xl:gap-8">
         <div className="grid min-w-0 gap-5">
-          <ResolutionCard report={report} />
+          {/* Every new repair is a new question, so an answer begun about the last one is not still open. */}
+          <ResolutionCard key={report.history.findLast((e) => e.status === 'resolved')?.id} report={report} />
           <RefusalCard report={report} />
           <Card className="sm:p-6"><h2 className="mb-5 text-h2">Progress</h2><Timeline report={report} evidenceElsewhere /></Card>
           <Card className="sm:p-6"><h2 className="text-h2">What you sent</h2><UserText className="mt-2 max-w-prose text-[1.0625rem] leading-relaxed">{report.body}</UserText><MediaGallery media={report.media} title={report.title} className="mt-4" /></Card>

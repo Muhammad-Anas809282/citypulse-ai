@@ -35,6 +35,14 @@ const write = (actor: string, entry: Entry): AuditEntry['id'] => {
 /** What a server needs to know beyond the action itself, because it repeats the decision and trusts no result from here. */
 type More = { note?: string; labels?: Relabel; moves?: Record<string, string> }
 
+/** How the newest decision ended. */
+let newest: Promise<boolean> = Promise.resolve(true)
+/** For good news on a screen. The demo's changes take effect at once. A server's may be refused, or wait for somebody to agree, and then there is no good news. */
+export function afterSaving(then: () => void): void {
+  if (!isLive) return then()
+  void newest.then((saved) => { if (saved) then() })
+}
+
 /** After a decision in a live build: shows the server's log, and whatever else it changed. */
 const readAgain = () => void usePlatform.getState().reload()
 
@@ -46,7 +54,7 @@ function act(needs: Capability, action: AdminAction, entry: Entry, change: (admi
   if (!undo) return false
   write(admin.name, entry)
   if (isLive) {
-    cityData.decide({ ...action, note: entry.note, ...more } as AdminAction).then(readAgain, (error: unknown) => {
+    newest = cityData.decide({ ...action, note: entry.note, ...more } as AdminAction).then(() => { readAgain(); return true }, (error: unknown) => {
       undo()
       noteLoss(error)
       // Some changes need a second administrator. Until then nothing has changed, which is no mistake.
@@ -54,6 +62,7 @@ function act(needs: Capability, action: AdminAction, entry: Entry, change: (admi
         toast.info('Another administrator has to agree', reasonOf(error, 'It takes effect after that.'))
         readAgain()
       } else toast.error('That did not save', reasonOf(error, 'Check your connection and try again.'))
+      return false
     })
     return true
   }
@@ -172,19 +181,20 @@ export const restoreCitizen = (citizen: Citizen): boolean =>
 export const messageCitizen = (citizen: Citizen, body: string): boolean =>
   act('people.manage', { type: 'warning', citizenId: citizen.id, body: body.trim() }, { area: 'people', action: 'Sent a message to a citizen', target: aboutCitizen(citizen), note: body.trim() }, () => () => undefined)
 
-/** Looking at someone who hides their name leaves a mark, so it is never done idly. False when it could not be written down, and then nobody may look. */
-export async function notePrivateView(citizen: Citizen): Promise<boolean> {
+/** Looking at someone who hides their name leaves a mark, so it is never done idly. Null when it could not be written down, and then nobody may look. */
+export async function notePrivateView(citizen: Citizen): Promise<string | null> {
   const admin = adminNow()
-  if (!admin) return false
+  if (!admin) return null
+  let name: string
   try {
-    await cityData.notePrivateView(citizen.id)
+    name = (await cityData.notePrivateView(citizen.id)) ?? citizen.name
   } catch (error) {
     toast.error('The name stays hidden', reasonOf(error, 'We could not write this in the audit log. Check your connection and try again.'))
-    return false
+    return null
   }
   if (isLive) readAgain()
   write(admin.name, { area: 'people', action: 'Opened a private profile', target: aboutCitizen(citizen) })
-  return true
+  return name
 }
 
 /* ---------- Departments ---------- */

@@ -62,7 +62,8 @@ export const reading: Partial<CityDataSource> = {
   loadCommunity: async () => {
     const side = mySide()
     // One's own reports come too, however old they are, and also those that wait for a moderator.
-    const [newest, own, mine] = await Promise.all([pages(''), side.then((m) => (m?.citizen ? pages('&author=me') : [])), side])
+    // And whatever waits at a desk, however old. The server answers a visitor with nothing.
+    const [newest, own, mine] = await Promise.all([pages(''), side.then(async (m) => (m?.citizen ? pages('&author=me') : [await http.get<Page>('/me/work')])), side])
     const all = [...newest, ...own]
     const me = mine?.citizen ?? null
     return {

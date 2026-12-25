@@ -36,6 +36,9 @@ const allowed: Record<string, string[]> = {
   'src/pages/public/Demo.tsx': ['story'],
   'src/pages/auth/StaffRequest.tsx': ['platform'],
   'src/components/department/ProofPicker.tsx': ['lifecycle'],
+  // Only a live build has a second administrator, and a log that a server seals.
+  'src/components/admin/Proposals.tsx': ['live/admin'],
+  'src/components/admin/ServerSeal.tsx': ['live/admin'],
   // Push alerts exist only with a server, so they speak to it directly.
   'src/lib/push.ts': ['live/http'],
   'src/components/landing/Stage.tsx': ['samples'],
@@ -186,12 +189,12 @@ describe('a change that used to stay in the browser', () => {
     const { session, platform, admin, cityData, me } = await open()
     const log = () => platform.getState().audit.length
     const before = log()
-    expect(await admin.notePrivateView(me())).toBe(false)
+    expect(await admin.notePrivateView(me())).toBeNull()
     session.getState().signInAdmin('demo-admin')
     vi.spyOn(cityData, 'notePrivateView').mockImplementationOnce(refuse)
-    expect(await admin.notePrivateView(me())).toBe(false)
+    expect(await admin.notePrivateView(me())).toBeNull()
     expect(log()).toBe(before)
-    expect(await admin.notePrivateView(me())).toBe(true)
+    expect(await admin.notePrivateView(me())).toBe(me().name)
     expect(log()).toBe(before + 1)
   })
   it('signing out: happens here at once, and says so when the session could not be ended', async () => {

@@ -15,7 +15,7 @@ import type { Citizen } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { monthOf } from '@/lib/time'
 import { useLast } from '@/lib/useLast'
-import { messageCitizen, notePrivateView, pauseCitizen, restoreCitizen } from '@/store/admin'
+import { afterSaving, messageCitizen, notePrivateView, pauseCitizen, restoreCitizen } from '@/store/admin'
 import { useCommunity } from '@/store/community'
 import { toast } from '@/store/toast'
 
@@ -52,7 +52,7 @@ function MessageForm({ citizen, name, close }: { citizen: Citizen; name: string;
   const problem = reasonProblem(body) ?? undefined
   const send = () => {
     if (problem) return setAsked(true)
-    if (messageCitizen(citizen, body)) toast.success('Message sent', `${name} finds it under Notifications.`)
+    if (messageCitizen(citizen, body)) afterSaving(() => toast.success('Message sent', `${name} finds it under Notifications.`))
     close()
   }
   return (
@@ -66,16 +66,17 @@ function MessageForm({ citizen, name, close }: { citizen: Citizen; name: string;
 function Details({ citizen, standing }: { citizen: Citizen; standing: Standing }) {
   const { now, reports } = useOffice()
   const { cases } = useWaiting()
-  const [seen, setSeen] = useState(false)
+  /** The hidden name, once somebody asked for it. Forgotten when this closes. */
+  const [seen, setSeen] = useState<string | null>(null)
   const [open, setOpen] = useState<'pause' | 'message' | null>(null)
-  const name = seen ? citizen.name : shownName(citizen)
+  const name = seen ?? shownName(citizen)
   const paused = isSuspended(citizen, now)
   const waiting = cases.find((c) => (c.comment?.authorId ?? c.report.authorId) === citizen.id)
   const own = reports.filter((r) => r.authorId === citizen.id).sort((a, b) => b.createdAt - a.createdAt)
   const facts: [string, number][] = [['Reports sent', standing.reports], ['Accepted by a department', standing.accepted], ['Turned down', standing.refused], ['Confirmed for others', standing.confirmed], ['Comments', standing.comments], ['Comments removed', standing.removed]]
   return (
     <div className="grid gap-6 pb-8">
-      <div className="flex items-center gap-3"><Avatar name={citizen.hideName && !seen ? 'Resident' : citizen.name} size="lg" className={cn(citizen.hideName && !seen && 'bg-sunken text-ink-2')} /><div className="min-w-0"><p className="text-h3 font-semibold">{name}</p><p className="text-small text-ink-3">{citizen.homeArea ?? 'No home area'}, joined in {monthOf(citizen.joinedAt)}</p></div></div>
+      <div className="flex items-center gap-3"><Avatar name={citizen.hideName && !seen ? 'Resident' : (seen ?? citizen.name)} size="lg" className={cn(citizen.hideName && !seen && 'bg-sunken text-ink-2')} /><div className="min-w-0"><p className="text-h3 font-semibold">{name}</p><p className="text-small text-ink-3">{citizen.homeArea ?? 'No home area'}, joined in {monthOf(citizen.joinedAt)}</p></div></div>
       {citizen.hideName && !seen && <Alert title="This person hides their name" action={<Button size="sm" variant="secondary" icon={Eye} onClick={async () => setSeen(await notePrivateView(citizen))}>Show it</Button>}>Looking is written to the audit log.</Alert>}
       {paused && <Alert tone="warning" title={citizen.suspension!.until ? `Paused until ${new Date(citizen.suspension!.until).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}` : 'Paused until someone lifts it'}>{citizen.suspension!.reason}</Alert>}
       {waiting && <Alert title="Something of theirs waits for a decision" action={<Button asChild size="sm" variant="secondary"><Link to={casePath(waiting.id)}>Open it</Link></Button>}>{waiting.comment ? waiting.comment.body : waiting.report.title}</Alert>}
@@ -83,7 +84,7 @@ function Details({ citizen, standing }: { citizen: Citizen; standing: Standing }
       {open === 'pause' ? <PauseForm citizen={citizen} name={name} close={() => setOpen(null)} /> : open === 'message' ? <MessageForm citizen={citizen} name={name} close={() => setOpen(null)} /> : (
         <div className="flex flex-wrap gap-2">
           <Button size="sm" variant="secondary" icon={MessageCircle} onClick={() => setOpen('message')}>Send a message</Button>
-          {paused ? <Button size="sm" icon={PlayCircle} onClick={() => { if (restoreCitizen(citizen)) toast.success(`${name} is active again`) }}>Lift the pause</Button> : <Button size="sm" variant="ghost" icon={PauseCircle} onClick={() => setOpen('pause')}>Pause the account</Button>}
+          {paused ? <Button size="sm" icon={PlayCircle} onClick={() => { if (restoreCitizen(citizen)) afterSaving(() => toast.success(`${name} is active again`)) }}>Lift the pause</Button> : <Button size="sm" variant="ghost" icon={PauseCircle} onClick={() => setOpen('pause')}>Pause the account</Button>}
         </div>
       )}
       <section>

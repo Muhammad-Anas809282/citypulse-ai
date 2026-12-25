@@ -15,7 +15,7 @@ import { severityMeta, severityOrder } from '@/domain/report'
 import { ownerOf } from '@/domain/reporting'
 import type { CategoryId, DepartmentId, Flag, Severity } from '@/domain/types'
 import { monthOf } from '@/lib/time'
-import { judgeComment, keepReport, passReport, refuseReport } from '@/store/admin'
+import { afterSaving, judgeComment, keepReport, passReport, refuseReport } from '@/store/admin'
 import { useCommunity } from '@/store/community'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
@@ -74,7 +74,7 @@ function HeldCase({ item }: { item: ModerationCase }) {
   const office = departments.find((d) => d.id === departmentId)
   const guess = triage?.category ? categories.find((c) => c.id === triage.category)?.label : null
   const pass = () => {
-    if (passReport(item, { category, severity, departmentId }, '')) toast.success(`Passed to ${office?.shortName}`, 'It is public now, and the citizen has been told.')
+    if (passReport(item, { category, severity, departmentId }, '')) afterSaving(() => toast.success(`Passed to ${office?.shortName}`, 'It is public now, and the citizen has been told.'))
   }
   return (
     <Card className="grid grid-cols-1 gap-5 sm:p-6">
@@ -110,7 +110,7 @@ function ReportCase({ item }: { item: ModerationCase }) {
       <Author id={item.report.authorId} />
       <div className="border-t border-line pt-5">
         {refusing ? <Refuse kind="report" verb="Take it down" onCancel={() => setRefusing(false)} onSend={(note) => { if (refuseReport(item, note)) toast.info('Taken down', 'The citizen has your reason.') }} /> : (
-          <div className="flex flex-wrap gap-2"><Button icon={Check} onClick={() => { if (keepReport(item)) toast.success('It stays', 'The report was not changed.') }}>Nothing is wrong, keep it</Button><Button variant="secondary" icon={CircleSlash} onClick={() => setRefusing(true)}>Take it down</Button></div>
+          <div className="flex flex-wrap gap-2"><Button icon={Check} onClick={() => { if (keepReport(item)) afterSaving(() => toast.success('It stays', 'The report was not changed.')) }}>Nothing is wrong, keep it</Button><Button variant="secondary" icon={CircleSlash} onClick={() => setRefusing(true)}>Take it down</Button></div>
         )}
       </div>
     </Card>
@@ -130,7 +130,7 @@ function CommentCase({ item }: { item: ModerationCase }) {
       </div>
       <div className="border-t border-line pt-5">
         {removing ? <Refuse kind="comment" verb="Remove it" onCancel={() => setRemoving(false)} onSend={(note) => { if (judgeComment(item, false, note)) toast.info('Comment removed', 'Its author has your reason.') }} /> : (
-          <div className="flex flex-wrap gap-2"><Button icon={Check} onClick={() => { if (judgeComment(item, true)) toast.success('It stays', 'Nobody was told.') }}>Keep it</Button><Button variant="secondary" icon={Trash2} onClick={() => setRemoving(true)}>Remove it</Button></div>
+          <div className="flex flex-wrap gap-2"><Button icon={Check} onClick={() => { if (judgeComment(item, true)) afterSaving(() => toast.success('It stays', 'Nobody was told.')) }}>Keep it</Button><Button variant="secondary" icon={Trash2} onClick={() => setRemoving(true)}>Remove it</Button></div>
         )}
       </div>
     </Card>

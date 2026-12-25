@@ -4,7 +4,7 @@ import { read } from '../core/http'
 import { withAuthors } from '../core/views'
 import { needCitizen, who } from '../core/who'
 import { city, directory, MapQuery, onMap, publicPlatform, pulseHistory, PulseQuery, todayCounter } from './reading/city'
-import { commentsOn, feed, FeedQuery, oneReport, voices } from './reading/feed'
+import { commentsOn, feed, FeedQuery, oneReport, voices, work } from './reading/feed'
 import { profile } from './reading/profile'
 import { search, SearchQuery } from './reading/search'
 
@@ -19,6 +19,7 @@ export const readingRoutes = (deps: Deps) => {
       const mine = query.author ? needCitizen(res).citizenId : undefined
       res.json(await feed(deps, who(res), query, mine))
     })
+    .get('/me/work', async (_req, res) => void res.json(await work(deps, who(res))))
     .get('/reports/:id', async (req, res) => {
       const { reports: [report], people } = await withAuthors(deps, [await oneReport(deps, who(res), req.params.id)], who(res))
       res.json({ report, people })

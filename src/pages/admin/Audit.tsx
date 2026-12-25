@@ -1,5 +1,5 @@
 import { BadgeCheck, Download, FlaskConical, SearchX, ShieldAlert, ShieldCheck } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { lazy, Suspense, useMemo, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { AuditLine } from '@/components/admin/AuditLine'
 import { OfficeGate, useOffice } from '@/components/admin/Office'
@@ -10,9 +10,10 @@ import { Alert, Button, Card, CardHeader, DemoTag, EmptyState, SearchInput, Segm
 import { brokenAt, filterAudit, workEntries, type AuditArea, type AuditEntry } from '@/domain/audit'
 import { toCsv } from '@/domain/performance'
 import { isToday } from '@/lib/time'
-import { isLive } from '@/lib/mode'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
+
+const ServerSeal = import.meta.env.VITE_DATA_MODE === 'live' ? lazy(() => import('@/components/admin/ServerSeal')) : null
 
 const ANY = 'any'
 const PAGE = 25
@@ -36,7 +37,7 @@ function Seal({ log }: { log: AuditEntry[] }) {
         </div>
       )}
       <div className="flex flex-wrap gap-2"><Button size="sm" variant="secondary" icon={result && !result.broken ? ShieldCheck : BadgeCheck} onClick={() => setResult({ broken: brokenAt(log), tried: false })}>Check the log</Button><Button size="sm" variant="ghost" icon={middle ? FlaskConical : ShieldAlert} onClick={tamper}>Try to change one</Button></div>
-      {!isLive && <p className="mt-3 text-small text-ink-3">A demo of the idea. A real log is sealed and stored on a server that nobody here can edit.</p>}
+      <p className="mt-3 text-small text-ink-3">A demo of the idea. A real log is sealed and stored on a server that nobody here can edit.</p>
     </Card>
   )
 }
@@ -88,7 +89,7 @@ function Screen() {
           {!rows.length && <Card><EmptyState icon={SearchX} title="Nothing matches" action={<Button variant="secondary" onClick={() => { setQuery(''); setParams({ days: 'all' }, { replace: true }) }}>Show everything</Button>}>Try a longer period, or fewer words.</EmptyState></Card>}
           {rows.length > shown && <Button variant="secondary" onClick={() => setShown(shown + PAGE)}>Show {Math.min(PAGE, rows.length - shown)} more</Button>}
         </div>
-        <div className="xl:sticky xl:top-22"><Seal log={log} /></div>
+        <div className="xl:sticky xl:top-22">{ServerSeal ? <Suspense fallback={null}><ServerSeal /></Suspense> : <Seal log={log} />}</div>
       </div>
     </>
   )

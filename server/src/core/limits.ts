@@ -1,3 +1,4 @@
+import type { Request, RequestHandler } from 'express'
 import type { Deps } from './deps'
 import { refuse } from './errors'
 import { isTaken } from './db'
@@ -19,6 +20,23 @@ export const limits = {
   flags: { most: 20, every: 24 * HOUR },
   requests: { most: 5, every: 24 * HOUR },
 } as const
+
+/**
+ * A ceiling for one network over everything it asks, so nobody can wear the server out with cheap questions.
+ * Kept in memory: it protects this one process, and a restart may forget it. High enough for an office behind one address.
+ */
+export function ceiling(deps: Pick<Deps, 'now'>, addressOf: (req: Request) => string, most = 600): RequestHandler {
+  let [from, asked] = [0, new Map<string, number>()]
+  return (req, _res, next) => {
+    const now = deps.now()
+    if (now - from >= MIN || now < from) [from, asked] = [now, new Map()]
+    const address = addressOf(req)
+    const count = (asked.get(address) ?? 0) + 1
+    asked.set(address, count)
+    if (count > most) throw refuse.tooMany((from + MIN - now) / 1000)
+    next()
+  }
+}
 
 /** Counts one more, and refuses when that is too many. Kept in the database, so a restart forgives nobody. */
 export async function spend(deps: Deps, limit: keyof typeof limits, who: string): Promise<void> {

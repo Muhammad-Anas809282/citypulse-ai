@@ -94,7 +94,7 @@ const everyUrl = [
   ...['KHI-1', 'KHI-2', 'KHI-3', 'KHI-4', 'KHI-5', 'nothing'].flatMap((id) => [`/reports/${id}`, `/reports/${id}/comments`]),
   ...['ayesha', 'hinaRealId', 'bilal', 'kamran', 'nobody'].map((id) => `/citizens/${id}`),
   ...['manhole', 'gutter', 'گٹر', 'hina', 'lyari', 'saddar', 'a', 'heldsentinel', 'refusedsentinel', 'deletedbody', 'CONTACT'].map((q) => `/search?q=${encodeURIComponent(q)}`),
-  '/city', '/city/pulse?days=30', '/platform/public', '/public/today', '/map/reports?bbox=66.9,24.8,67.2,25',
+  '/me/work', '/city', '/city/pulse?days=30', '/platform/public', '/public/today', '/map/reports?bbox=66.9,24.8,67.2,25',
 ]
 
 const viewers = async (): Promise<[string, Browser][]> => [
@@ -114,11 +114,25 @@ function forbidden(who: string): string[] {
   ]
 }
 
+describe('what waits at a desk', () => {
+  it('is every open report of that desk however old, what waits for a moderator, and nothing for a visitor', async () => {
+    const ids = async (browser: Browser) => (await browser.get<{ reports: { id: string }[] }>('/me/work')).body.reports.map((r) => r.id)
+    expect([await ids(s.guest), await ids(await s.citizen('ayesha'))]).toEqual([[], []])
+    expect(await ids(await s.staff('omar'))).toEqual([])
+    await s.deps.on('reports').insertMany([report('KHI-90', 'bilal', { departmentId: 'kmc', createdAt: NOW - 400 * 24 * HOUR }), report('KHI-91', 'bilal', { departmentId: 'kmc', status: 'confirmed' })])
+    expect(await ids(await s.staff('omar'))).toEqual(['KHI-90'])
+    const waiting = await ids(await s.staff('mod'))
+    expect(waiting).toContain('KHI-3')
+    expect(waiting).not.toContain('KHI-91')
+    await s.deps.on('reports').deleteMany({ _id: { $in: ['KHI-90', 'KHI-91'] } })
+  })
+})
+
 describe('what anyone is sent', () => {
   it('is checked on every route there is', () => {
     const routes = readingRoutes(s.deps).stack.map((layer) => (layer as { route: { path: string } }).route.path)
     const missed = routes.filter((route) => !everyUrl.some((url) => new RegExp(`^${route.replace(/:id/g, '[^/]+')}$`).test(url.split('?')[0]!)))
-    expect(routes.length).toBe(11)
+    expect(routes.length).toBe(12)
     expect(missed).toEqual([])
   })
 

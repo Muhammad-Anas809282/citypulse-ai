@@ -120,6 +120,8 @@ export interface Proposal extends Omit<AuditEntry, 'actor' | 'seal'> {
   by: string
   /** Proposed by whoever is asking. They may take it back, but not agree to it. */
   mine: boolean
+  /** It is about whoever is asking, and somebody else could answer it. */
+  aboutMe: boolean
 }
 export const adminOffice = {
   /** The name behind a hidden profile. It is in the audit log before it arrives here. */
@@ -141,5 +143,5 @@ export const admin = {
     throw error
   }),
   decide,
-  notePrivateView: async (citizenId) => void (await adminOffice.revealName(citizenId)),
+  notePrivateView: (citizenId) => adminOffice.revealName(citizenId),
 } satisfies Partial<CityDataSource>

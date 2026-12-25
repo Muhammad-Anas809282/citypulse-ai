@@ -10,7 +10,7 @@ import { Reveal } from '@/components/motion/Reveal'
 import { PageHeader } from '@/components/PageHeader'
 import { Button, Card, CardHeader, DemoTag, Dialog, DialogClose, Field, Input, Segmented, Select, Switch, Textarea } from '@/components/ui'
 import { ANNOUNCEMENT_MAX, journeyDayOptions, reasonProblem, staffHourOptions, type Announcement } from '@/domain/platform'
-import { saveSettings } from '@/store/admin'
+import { afterSaving, saveSettings } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
@@ -28,7 +28,7 @@ function AnnouncementCard() {
     if (problems.title || problems.body) return setAsked(true)
     const next = { title: `${title.trim().replace(/[.!]$/, '')}.`, body: body.trim(), tone }
     if (!saveSettings({ announcement: next }, { label: 'Announcement', before: current?.title ?? '', after: `${next.title} ${next.body}` })) return
-    toast.success('Published', 'It is at the top of every screen, for everyone.')
+    afterSaving(() => toast.success('Published', 'It is at the top of every screen, for everyone.'))
     setTitle('')
     setBody('')
     setAsked(false)

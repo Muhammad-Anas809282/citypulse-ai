@@ -7,7 +7,7 @@ import type { Deps } from '../../core/deps'
 import type { CitizenDoc, ReportDoc, Stored } from '../../core/docs'
 import { refuse } from '../../core/errors'
 import { commentView, personIn, visibleTo, withAuthors } from '../../core/views'
-import type { Who } from '../../core/who'
+import { may, type Who } from '../../core/who'
 
 /** Reports and what belongs to them, filtered for whoever asks before anything leaves. */
 
@@ -95,4 +95,28 @@ export async function oneReport(deps: Deps, viewer: Who, id: string): Promise<Re
   const [doc] = await reportsFor(deps, viewer, { _id: id }).limit(1).toArray()
   if (!doc) throw refuse.missing('This report')
   return doc
+}
+
+/** More than this and a desk needs pages of its own. */
+const MOST_WORK = 1000
+
+/**
+ * Everything that waits for the person at a desk, however old it is. The list above starts with the newest
+ * reports, and the oldest open one is just what must not be missed. Empty for whoever has no desk.
+ */
+export async function work(deps: Deps, viewer: Who) {
+  const none = { reports: [], people: [], comments: [], next: null }
+  if (viewer.kind !== 'staff') return none
+  const waiting: Filter<ReportDoc>[] = [{ status: { $nin: closed } }, { status: 'resolved' }]
+  if (viewer.role === 'official') {
+    if (!viewer.departmentId) return none
+    waiting.splice(0, waiting.length, { departmentId: viewer.departmentId, $or: [...waiting] })
+  } else if (may(viewer, 'moderation.review')) {
+    const [flags, appeals] = await Promise.all([deps.on('flags').find({ state: 'open' }).toArray(), deps.on('appeals').find({ state: 'open' }).toArray()])
+    const flagged = await deps.on('comments').find({ _id: { $in: flags.filter((f) => f.kind === 'comment').map((f) => f.targetId) } }, { projection: { reportId: 1 } }).toArray()
+    waiting.push({ _id: { $in: [...flags.filter((f) => f.kind === 'report').map((f) => f.targetId), ...flagged.map((c) => c.reportId), ...appeals.map((a) => a.reportId)] } })
+  }
+  const found = await reportsFor(deps, viewer, { $or: waiting }).sort({ createdAt: 1 }).limit(MOST_WORK).toArray()
+  const [{ reports, people }, said] = await Promise.all([withAuthors(deps, found, viewer), commentsOn(deps, found.map((r) => r._id)).then((docs) => voices(deps, docs, viewer))])
+  return { reports, people: onePerEach(people, said.people), comments: said.comments, next: null }
 }

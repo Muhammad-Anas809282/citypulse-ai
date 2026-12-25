@@ -18,7 +18,7 @@ import { hoursAsText, severityMeta, severityOrder } from '@/domain/report'
 import type { Report } from '@/domain/types'
 import { cn } from '@/lib/cn'
 import { useReading } from '@/lib/useReading'
-import { saveRules } from '@/store/admin'
+import { afterSaving, saveRules } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
@@ -78,7 +78,7 @@ function Screen() {
   const changes = changesBetween(saved, draft)
   const row = 'grid items-center gap-x-5 gap-y-1 py-3.5 first:pt-0 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)_4.5rem]'
   const save = () => {
-    if (saveRules(draft, changes, note)) toast.success('The new rules are in force', 'Every department’s queue is sorted by them now.')
+    if (saveRules(draft, changes, note)) afterSaving(() => toast.success('The new rules are in force', 'Every department’s queue is sorted by them now.'))
     setSaving(false)
     setNote('')
   }

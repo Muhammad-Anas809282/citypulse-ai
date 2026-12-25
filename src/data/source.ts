@@ -99,8 +99,8 @@ export interface CityDataSource {
   loadModelRuns(): Promise<ModelRun[]>
   /** An administrator's decision. The server checks it, logs it, and tells the person it is about. */
   decide(action: AdminAction): Promise<void>
-  /** An administrator is about to see a name that its owner hides. The server writes it down first. */
-  notePrivateView(citizenId: string): Promise<void>
+  /** An administrator is about to see a name that its owner hides. The server writes it down first, and then says the name. Null when this browser has it. */
+  notePrivateView(citizenId: string): Promise<string | null>
   /** A citizen asks a moderator to look. */
   sendFlag(flag: Flag): Promise<void>
   sendAppeal(appeal: Appeal): Promise<void>
@@ -318,7 +318,7 @@ function createMockCityData(): CityDataSource {
       const message = messageFor(action)
       if (message) notify(message.recipientId, message.reportId ? 'status' : 'account', message, message.reportId ? { id: message.reportId } : null, Date.now())
     },
-    notePrivateView: async () => undefined,
+    notePrivateView: async () => null,
     sendFlag: () => pause(150),
     sendAppeal: () => pause(150),
     askForAccess: () => pause(400),

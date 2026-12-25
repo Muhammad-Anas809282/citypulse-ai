@@ -15,11 +15,13 @@ import { Badge, Button, Card, CardHeader, DemoTag, EmptyState, severityIcon, Ske
 import { isOpen } from '@/domain/community'
 import { isLate } from '@/domain/explorer'
 import { agreement, runOf } from '@/domain/intelligence'
-import { figuresOf, shareText, spanOf, steps } from '@/domain/performance'
+import { figuresOf, joined, shareText, spanOf, steps } from '@/domain/performance'
 import { cityPulse, pulseBand } from '@/domain/pulse'
 import { useCity } from '@/store/city'
 import { usePlatform } from '@/store/platform'
 
+/** Only a live build has a second administrator to wait for. */
+const Proposals = import.meta.env.VITE_DATA_MODE === 'live' ? lazy(() => import('@/components/admin/Proposals')) : null
 const FlowChart = lazy(() => import('@/components/department/charts').then((m) => ({ default: m.FlowChart })))
 
 const kinds: Record<WaitingItem['kind'], { label: string; one: string; none: string; icon: typeof Scale; path: (id?: string) => string }> = {
@@ -61,7 +63,7 @@ function Screen() {
   const { now, published, signals, districts, departments } = useOffice()
   const { records, ready } = useCityRecords()
   const { items } = useWaiting()
-  const { runs, loadRuns, audit } = usePlatform()
+  const { runs, runsLoaded, loadRuns, audit } = usePlatform()
   const history = useCity((s) => s.pulseHistory)
   useEffect(() => {
     void loadRuns()
@@ -74,7 +76,7 @@ function Screen() {
   const late = open.filter((r) => isLate(r, now)).length
   const agreed = useMemo(() => {
     const month = now - 28 * 86_400_000
-    return agreement([...runs, ...published.flatMap((r) => runOf(r) ?? [])].filter((r) => r.at > month), 'category')
+    return agreement(joined(runs, published.flatMap((r) => runOf(r) ?? [])).filter((r) => r.at > month), 'category')
   }, [runs, published, now])
   const days = useMemo(() => steps(records, now, 14, 1), [records, now])
   const rows = useMemo(() => departments.map((d) => {
@@ -89,10 +91,11 @@ function Screen() {
         <FigureLink to="/admin/analytics" label="City Pulse Score" value={pulse.score} note={<>{band.label}. {change === 0 ? 'Same as yesterday' : `${change > 0 ? 'Up' : 'Down'} ${Math.abs(change)} since yesterday`}</>} />
         <FigureLink to="/admin/analytics" label="Open reports" value={open.length} note={`${open.filter((r) => now - r.createdAt < 86_400_000).length} arrived in the past day`} />
         <FigureLink to="/admin/analytics" label="Past target" value={late} alarm={late > 0} note={`of ${open.length} open`} />
-        <FigureLink to="/admin/intelligence?view=model" label="AI kept by people" value={runs.length ? percent(agreed) : <Skeleton className="my-2 h-7 w-16" />} note="Problems named right, past 4 weeks" />
+        <FigureLink to="/admin/intelligence?view=model" label="AI kept by people" value={runsLoaded ? percent(agreed) : <Skeleton className="my-2 h-7 w-16" />} note="Problems named right, past 4 weeks" />
       </Reveal>
       <div className="mt-6 grid grid-cols-1 items-start gap-5 xl:grid-cols-[minmax(0,1.6fr)_minmax(0,1fr)]">
         <div className="grid min-w-0 grid-cols-1 gap-5">
+          {Proposals && <Suspense fallback={null}><Proposals /></Suspense>}
           <Reveal from="left"><ToDo /></Reveal>
           <Reveal from="below">
             <Card>

@@ -18,7 +18,7 @@ import { joined } from '@/domain/performance'
 import { cn } from '@/lib/cn'
 import { isLive } from '@/lib/mode'
 import { useReading } from '@/lib/useReading'
-import { saveSettings } from '@/store/admin'
+import { afterSaving, saveSettings } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
@@ -126,7 +126,7 @@ function ModelView() {
   const { asked, caught } = atThreshold(view.month, sure)
   const most = Math.max(1, ...view.wrong.map((w) => w.count))
   const useIt = () => {
-    if (saveSettings({ sure }, { label: 'AI asks a person below', before: percent(settings.sure), after: percent(sure) })) toast.success('Saved', `From now on a person checks anything the AI is less than ${percent(sure)} sure about.`)
+    if (saveSettings({ sure }, { label: 'AI asks a person below', before: percent(settings.sure), after: percent(sure) })) afterSaving(() => toast.success('Saved', `From now on a person checks anything the AI is less than ${percent(sure)} sure about.`))
   }
   return (
     <>

@@ -6,7 +6,7 @@ import { readConfig } from '../src/core/config'
 import { lock, unlock } from '../src/core/crypto'
 import type { CitizenDoc, ReportDoc, StaffDoc } from '../src/core/docs'
 import { fromPoint, toArea, toPoint } from '../src/core/geo'
-import { spend } from '../src/core/limits'
+import { ceiling, spend } from '../src/core/limits'
 import { personIn, reportView, visibleTo } from '../src/core/views'
 import { may, type Who } from '../src/core/who'
 import { openServer } from './harness'
@@ -127,6 +127,16 @@ describe('the audit log', () => {
 })
 
 describe('limits and secrets', () => {
+  it('stop one network that asks without end, and nobody else', () => {
+    let now = 1_000_000
+    const guard = ceiling({ now: () => now }, (req) => req.ip!, 3)
+    const ask = (ip: string) => { let passed = false; guard({ ip } as never, {} as never, () => { passed = true }); return passed }
+    expect([ask('a'), ask('a'), ask('a')]).toEqual([true, true, true])
+    expect(() => ask('a')).toThrow('too often')
+    expect(ask('b')).toBe(true)
+    now += 60_000
+    expect(ask('a')).toBe(true)
+  })
   it('count every try, also when they come together', async () => {
     const tries = await Promise.allSettled(Array.from({ length: 6 }, () => spend(s.deps, 'codePerPerson', 'someone')))
     expect(tries.filter((t) => t.status === 'fulfilled')).toHaveLength(3)

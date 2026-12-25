@@ -15,7 +15,7 @@ import { checkStaff, reasonProblem, type RosterLine, type StaffRequest } from '@
 import { cn } from '@/lib/cn'
 import { isLive } from '@/lib/mode'
 import { useLast } from '@/lib/useLast'
-import { answerRequest, setAccess } from '@/store/admin'
+import { afterSaving, answerRequest, setAccess } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
@@ -37,7 +37,7 @@ function RequestCase({ request, roster }: { request: StaffRequest; roster: Roste
   const answer = (approved: boolean) => {
     if ((!approved || failed.length > 0) && reasonProblem(note)) return setAsked(approved ? 'yes' : 'no')
     if (!answerRequest(request, approved, note, zoneId)) return
-    toast.success(approved ? `${request.name} can sign in` : 'Refused', approved ? `With ${request.staffNo}, from now on.` : 'Your reason is in the audit log.')
+    afterSaving(() => toast.success(approved ? `${request.name} can sign in` : 'Refused', approved ? `With ${request.staffNo}, from now on.` : 'Your reason is in the audit log.'))
   }
   return (
     <Card className="grid grid-cols-1 gap-5 sm:p-6">
@@ -91,7 +91,7 @@ function StaffTable() {
           { key: 'department', header: 'Department', className: 'min-w-44', cell: (o) => <><span className="block">{departments.find((d) => d.id === o.departmentId)?.shortName}</span><span className="block text-small text-ink-3">{zones.find((z) => z.id === o.zoneId)?.name}</span></> },
           { key: 'title', header: 'Post', className: 'min-w-40', cell: (o) => o.title },
           { key: 'state', header: 'Access', cell: (o) => (active(o) ? <Badge tone="success" icon={Check}>Can sign in</Badge> : <Badge icon={CircleSlash}>Taken away</Badge>) },
-          { key: 'action', header: '', cell: (o) => (active(o) ? <Button size="sm" variant="ghost" onClick={() => setTaking(o)}>Take away<span className="sr-only"> access from {o.name}</span></Button> : <Button size="sm" variant="secondary" icon={KeyRound} onClick={() => { if (setAccess(o, true)) toast.success(`${o.name} can sign in again`) }}>Give back</Button>) },
+          { key: 'action', header: '', cell: (o) => (active(o) ? <Button size="sm" variant="ghost" onClick={() => setTaking(o)}>Take away<span className="sr-only"> access from {o.name}</span></Button> : <Button size="sm" variant="secondary" icon={KeyRound} onClick={() => { if (setAccess(o, true)) afterSaving(() => toast.success(`${o.name} can sign in again`)) }}>Give back</Button>) },
         ]}
       />
       <Dialog open={taking !== null} onOpenChange={(on) => !on && close()} title={`Take access away from ${takingName}?`} description="They are signed out at once. You can give it back later.">

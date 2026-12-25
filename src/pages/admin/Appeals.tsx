@@ -10,7 +10,7 @@ import { PageHeader } from '@/components/PageHeader'
 import { Badge, Button, Card, DemoTag, EmptyState, Field, Segmented, Select, Tabs, Textarea } from '@/components/ui'
 import { reasonProblem, refusalOf, type Appeal } from '@/domain/platform'
 import type { DepartmentId } from '@/domain/types'
-import { answerAppeal } from '@/store/admin'
+import { afterSaving, answerAppeal } from '@/store/admin'
 import { usePlatform } from '@/store/platform'
 import { toast } from '@/store/toast'
 
@@ -30,7 +30,7 @@ function AppealCase({ appeal }: { appeal: Appeal }) {
     if (problem) return setAsked(true)
     const reopened = answer === 'reopen'
     if (!answerAppeal(appeal, reopened, note, to)) return
-    toast.success(reopened ? `Reopened, with ${office(to)}` : 'The decision stands', `${name} has your answer.`)
+    afterSaving(() => toast.success(reopened ? `Reopened, with ${office(to)}` : 'The decision stands', `${name} has your answer.`))
   }
   return (
     <Card className="grid grid-cols-1 gap-5 sm:p-6">

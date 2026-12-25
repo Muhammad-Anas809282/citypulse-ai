@@ -2,7 +2,8 @@ import express, { Router, type Express } from 'express'
 import helmet from 'helmet'
 import type { Deps } from './core/deps'
 import { answerErrors, nothingHere } from './core/errors'
-import { logRequests, onlyOurSite, tagRequests } from './core/http'
+import { logRequests, onlyOurSite, tagRequests, visitorOf } from './core/http'
+import { ceiling } from './core/limits'
 import { ticketRoutes } from './core/live'
 import { findWho } from './core/who'
 import { adminRoutes } from './modules/admin'
@@ -25,7 +26,7 @@ export function createApp(deps: Deps): Express {
     res.status(alive ? 200 : 503).json({ ok: alive })
   })
   const api = Router()
-  api.use(logRequests(deps), onlyOurSite(deps), express.json({ limit: '64kb' }), findWho(deps))
+  api.use(logRequests(deps), ceiling(deps, (req) => visitorOf(req, deps)), onlyOurSite(deps), express.json({ limit: '64kb' }), findWho(deps))
   api.use(ticketRoutes(deps), authRoutes(deps), readingRoutes(deps), citizensRoutes(deps), mediaRoutes(deps), deskRoutes(deps), adminRoutes(deps), aiRoutes(deps), pushRoutes(deps))
   app.use('/api/v1', api)
   app.use(nothingHere)

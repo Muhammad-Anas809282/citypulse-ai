@@ -3,6 +3,7 @@ import gsap from 'gsap'
 import { SplitText } from 'gsap/SplitText'
 import { useRef } from 'react'
 import type { DrawnMedia } from '@/domain/types'
+import { isLive } from '@/lib/mode'
 import { BeforeAfter } from '../media/BeforeAfter'
 import { Column, Part } from './parts'
 
@@ -33,7 +34,7 @@ export function Introduction() {
       {/* The picture starts a little larger than the page. Clip, not hide, so nothing here becomes a scroll box. */}
       <figure className="mt-16 overflow-x-clip sm:mt-24">
         <div data-street className="[clip-path:inset(0_round_0)]"><BeforeAfter before={before} after={after} className="aspect-4/5 rounded-none sm:aspect-16/9 lg:aspect-auto lg:h-[min(46rem,88vh)]" /></div>
-        <figcaption className="mx-auto max-w-[88rem] px-4 py-5 text-small text-ink-3 sm:px-8">Drag across the picture: one street, before and after the drain was cleared. Drawn for this demo.</figcaption>
+        <figcaption className="mx-auto max-w-[88rem] px-4 py-5 text-small text-ink-3 sm:px-8">Drag across the picture: one street, before and after the drain was cleared. {isLive ? 'Drawn for this site.' : 'Drawn for this demo.'}</figcaption>
       </figure>
     </Part>
   )

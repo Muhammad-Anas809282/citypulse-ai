@@ -84,7 +84,7 @@ type Method = 'get' | 'post' | 'put' | 'patch' | 'delete'
 const administrator = { staffNo: 'CP-0009', name: 'Nida Khan', title: 'Moderator', workEmail: 'nida@citypulse.example', powers: ['moderation.review'] }
 const routes: [Method, string, Capability, unknown?][] = [
   ['get', '/admin/audit', 'platform.configure'], ['get', '/admin/audit/check', 'platform.configure'], ['get', '/admin/roster', 'people.manage'], ['get', '/admin/model-runs', 'city.analytics'],
-  ['get', '/admin/history', 'city.analytics'], ['get', '/admin/citizens', 'people.manage'],
+  ['get', '/admin/history', 'city.analytics'], ['get', '/admin/citizens', 'people.manage'], ['get', '/admin/citizens/bilal/reports', 'people.manage'],
   ['post', '/admin/citizens/hina/reveal', 'people.manage'],
   ['post', '/admin/reports/held/decision', 'moderation.review', { outcome: 'refused', note: WHY }],
   ['post', '/admin/comments/c1/decision', 'moderation.review', { kept: true }],
@@ -106,6 +106,15 @@ const routes: [Method, string, Capability, unknown?][] = [
   ['post', '/admin/proposals/waiting/agree', 'people.manage'], ['post', '/admin/proposals/waiting/withdraw', 'people.manage'],
 ]
 const ask = (who: Browser, [method, path, , body]: (typeof routes)[number]) => (method === 'get' || method === 'delete' ? who[method](path) : who[method](path, body))
+
+describe('the health of the platform', () => {
+  it('is told to administrators only, without an address or a key', async () => {
+    expect((await s.guest.get('/admin/health')).status).toBe(401)
+    const { status, body } = await sana.get('/admin/health')
+    expect(status).toBe(200)
+    expect(body).toEqual({ database: { ok: true, ms: expect.any(Number) }, entries: 0, ai: { model: false, spent: 0, budget: 1 }, mail: 'screen', photos: 'disk', push: false })
+  })
+})
 
 describe('every route', () => {
   beforeEach(async () => {
@@ -350,6 +359,20 @@ describe('citizens', () => {
     expect((await sana.get('/admin/citizens?q=bil')).body.citizens[0].citizen.name).toBe('Name bilal')
     const first = (await sana.get('/admin/citizens?limit=2')).body
     expect((await sana.get(`/admin/citizens?limit=2&cursor=${first.next}`)).body).toMatchObject({ next: null, citizens: [{ citizen: { id: 'hina', name: '' } }] })
+  })
+  it('are counted by kind, and the newest reports of one can be read', async () => {
+    await s.deps.on('reports').insertMany([report('open'), refused('no')])
+    const { body } = await sana.get('/admin/citizens?show=look')
+    const all = (await sana.get('/admin/citizens?q=nobody-has-this-name')).body
+    // The counts are of everyone, whatever was searched for.
+    expect(all).toMatchObject({ total: 0, citizens: [], counts: body.counts })
+    expect(body.total).toBe(body.counts.look)
+    expect((await sana.get('/admin/citizens?show=paused')).body.total).toBe(body.counts.paused)
+    const { authorId } = (await s.deps.on('reports').findOne({ _id: 'no' }))!
+    expect(body.citizens.map((c: { citizen: { id: string } }) => c.citizen.id)).toEqual([authorId])
+    const { reports } = (await sana.get(`/admin/citizens/${authorId}/reports`)).body
+    expect(reports.map((r: { id: string }) => r.id)).toContain('no')
+    expect((await sana.get('/admin/citizens/nobody/reports')).body).toEqual({ reports: [] })
   })
   it('are named only after it is written down', async () => {
     expect((await sana.post('/admin/citizens/hina/reveal')).body).toEqual({ name: 'Name hina' })

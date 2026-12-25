@@ -247,6 +247,17 @@ describe('a change', () => {
   })
 })
 
+describe('an administrator', () => {
+  it('can pause somebody this browser was never given', async () => {
+    const [{ useDirectory }, { useSession }, { pauseCitizen }] = await Promise.all([import('@/store/directory'), import('@/store/session'), import('@/store/admin')])
+    useDirectory.setState({ admins: [{ id: 'sana', staffNo: 'CP-0001', name: 'Sana', title: 'Administrator' }] as never })
+    useSession.setState({ role: 'admin', adminId: 'sana', staffSince: Date.now() })
+    answers['POST /admin/citizens/far-away/suspension'] = () => ({ body: { done: true } })
+    expect(pauseCitizen(person('far-away', 'Not Loaded'), 7, 'The same advert, five times.')).toBe(true)
+    await vi.waitFor(() => expect(asked.find((a) => a.path === '/admin/citizens/far-away/suspension')?.body).toEqual({ days: 7, reason: 'The same advert, five times.' }))
+  })
+})
+
 describe('sending a report', () => {
   const kept = { language: 'English', title: 'T', category: null, severity: { value: 'high' }, department: { value: 'kmc' }, moderation: { verdict: 'clear', checks: [] }, duplicates: [], emergency: false, evidence: [], detections: {}, triageId: 'reading-1' }
   const { id: _, ...written } = report('x', { authorId: sadia.id, title: 'Mine', media: [{ id: 'm1', source: 'upload', kind: 'image', fileKey: 'f1', alt: 'Photo' }] })

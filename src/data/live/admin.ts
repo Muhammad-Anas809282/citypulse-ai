@@ -1,8 +1,8 @@
 import type { AuditEntry } from '@/domain/audit'
 import type { ModelRun } from '@/domain/intelligence'
 import type { AdminAction } from '@/domain/messages'
-import type { PlatformSettings, RosterLine } from '@/domain/platform'
-import type { CategoryId, DepartmentId, Severity } from '@/domain/types'
+import type { CitizenPage, PlatformHealth, PlatformSettings, RosterLine } from '@/domain/platform'
+import type { CategoryId, DepartmentId, Report, Severity } from '@/domain/types'
 import type { PlatformSnapshot } from '../platform'
 import type { CityDataSource } from '../source'
 import { desk, type DeskSnapshot } from './desk'
@@ -133,7 +133,17 @@ export const adminOffice = {
   withdraw: (proposalId: string) => http.post(at('proposals', proposalId, '/withdraw')),
 }
 
+/** A query string of whatever is set. */
+const query = (parts: Record<string, string | number | null | undefined>) => {
+  const set = Object.entries(parts).filter(([, v]) => v !== null && v !== undefined && v !== '').map(([k, v]) => [k, String(v)])
+  return new URLSearchParams(set).toString()
+}
+
 export const admin = {
+  pageAudit: ({ area, actor, days, words }, cursor, limit = 50) => http.get<{ entries: AuditEntry[]; next: number | null }>(`/admin/audit?${query({ area, actor, days, words: words.trim().slice(0, 100), cursor, limit })}`),
+  pageCitizens: ({ words, area, show }, cursor, limit = 50) => http.get<CitizenPage>(`/admin/citizens?${query({ q: words.trim().slice(0, 80), area, show, cursor, limit })}`),
+  loadCitizenReports: async (citizenId) => (await http.get<{ reports: Report[] }>(at('citizens', citizenId, '/reports'))).reports,
+  loadHealth: () => http.get<PlatformHealth>('/admin/health'),
   loadPlatform,
   loadModelRuns: async () => (await http.get<{ runs: ModelRun[] }>('/admin/model-runs')).runs,
   listRoster: async () => (await http.get<{ roster: RosterLine[] }>('/admin/roster')).roster,

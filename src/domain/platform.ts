@@ -271,6 +271,28 @@ export function standingOf(citizen: Citizen, data: { reports: Report[]; comments
   }
 }
 
+/** One page of citizens, as a server counts them. */
+export type CitizenShow = 'all' | 'look' | 'paused'
+export interface CitizenPage {
+  citizens: { citizen: Citizen; standing: Standing }[]
+  /** How many match the search. */
+  total: number
+  /** How many there are of each kind, whatever is searched for. */
+  counts: Record<CitizenShow, number>
+  next: string | null
+}
+
+/** What a server runs on. */
+export interface PlatformHealth {
+  database: { ok: boolean; ms: number }
+  /** Sealed decisions in the audit log. */
+  entries: number
+  ai: { model: boolean; spent: number; budget: number }
+  mail: 'sent' | 'screen' | 'none'
+  photos: 'cloud' | 'disk'
+  push: boolean
+}
+
 /* ---------- Departments ---------- */
 
 export const departmentIdFor = (shortName: string) => shortName.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')

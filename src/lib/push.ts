@@ -10,6 +10,16 @@ export const canPush = () => import.meta.env.VITE_DATA_MODE === 'live' && typeof
 /** `refused`: the person or the browser said no. `unavailable`: this browser or this server cannot push. */
 export type PushResult = 'on' | 'refused' | 'unavailable'
 
+export type PushState = 'on' | 'off' | 'blocked' | 'unavailable'
+
+/** How it is now. Asks the person nothing. */
+export async function pushState(): Promise<PushState> {
+  if (!canPush() || !(await http.get<{ key: string | null }>('/push/key')).key) return 'unavailable'
+  if (Notification.permission === 'denied') return 'blocked'
+  const registration = await navigator.serviceWorker.getRegistration()
+  return (await registration?.pushManager.getSubscription()) ? 'on' : 'off'
+}
+
 export async function turnOnPush(): Promise<PushResult> {
   if (!canPush()) return 'unavailable'
   // Asked before anything else, while the press still counts.

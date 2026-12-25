@@ -1,10 +1,11 @@
+import type { AuditEntry, AuditFilter } from '@/domain/audit'
 import type { CitySignal, District, RoadSignal, Zone } from '@/domain/city'
 import type { Commute, Journey } from '@/domain/commute'
 import type { ModelRun } from '@/domain/intelligence'
 import type { Officer, Official, WorkOrder } from '@/domain/operations'
 import { isHeld } from '@/domain/community'
 import { messageFor, reminderMessage, stepMessages, updateMessage, type AdminAction, type Message } from '@/domain/messages'
-import type { Admin, Appeal, RosterLine, StaffRequest } from '@/domain/platform'
+import type { Admin, Appeal, CitizenPage, CitizenShow, PlatformHealth, RosterLine, StaffRequest } from '@/domain/platform'
 import type { JobRecord } from '@/domain/performance'
 import type { PulseDay } from '@/domain/pulse'
 import type { CityToday } from '@/domain/showcase'
@@ -107,6 +108,12 @@ export interface CityDataSource {
   sendAppeal(appeal: Appeal): Promise<void>
   /** Someone who works at a department asks to be let in. */
   askForAccess(request: StaffRequest): Promise<void>
+  /** The three below ask a server for what is too much to load at once. Null when this browser has all of it. */
+  pageAudit(filter: AuditFilter, cursor: number | null, limit?: number): Promise<{ entries: AuditEntry[]; next: number | null } | null>
+  pageCitizens(filter: { words: string; area: string | null; show: CitizenShow }, cursor: string | null, limit?: number): Promise<CitizenPage | null>
+  loadCitizenReports(citizenId: string): Promise<Report[] | null>
+  /** What the server runs on. Null when there is none. */
+  loadHealth(): Promise<PlatformHealth | null>
   /** The city's figures as a server counted them, for visitors who may not see the jobs behind them. Null when this browser has everything and can count for itself. */
   loadToday(): Promise<CityToday | null>
   /** Live updates. Returns a function that stops listening. */
@@ -326,6 +333,10 @@ function createMockCityData(): CityDataSource {
     sendAppeal: () => pause(150),
     askForAccess: () => pause(400),
     loadToday: async () => null,
+    pageAudit: async () => null,
+    pageCitizens: async () => null,
+    loadCitizenReports: async () => null,
+    loadHealth: async () => null,
 
     subscribe: (listener) => {
       listeners.add(listener)

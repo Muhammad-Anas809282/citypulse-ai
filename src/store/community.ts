@@ -272,7 +272,9 @@ export const useCommunity = create<CommunityState>()(
         },
         setSuspension: (citizenId, suspension) => {
           const before = get().citizens.find((c) => c.id === citizenId)
-          if (!adminNow() || !before) return null
+          if (!adminNow()) return null
+          // A server has more people than this browser was given. It decides about them too, and the list is read again afterwards.
+          if (!before) return isLive ? () => undefined : null
           const put = (value: Suspension | undefined) => set((s) => ({ citizens: s.citizens.map((c) => (c.id === citizenId ? { ...c, suspension: value } : c)) }))
           put(suspension)
           return () => put(before.suspension)

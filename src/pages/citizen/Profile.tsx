@@ -1,5 +1,5 @@
 import { LogOut, Pencil, RotateCcw } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { lazy, Suspense, useEffect, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { resetDemo } from '@/app/demo'
 import { isLive } from '@/lib/mode'
@@ -13,6 +13,8 @@ import { useCommunity } from '@/store/community'
 import { useDirectory } from '@/store/directory'
 import { useSession } from '@/store/session'
 import { toast } from '@/store/toast'
+
+const PushSwitch = import.meta.env.VITE_DATA_MODE === 'live' ? lazy(() => import('@/components/community/PushSwitch')) : null
 
 function EditDetails({ viewer }: { viewer: Citizen }) {
   const updateCitizen = useCommunity((s) => s.updateCitizen)
@@ -87,6 +89,7 @@ function Settings({ viewer }: { viewer: Citizen }) {
             <Switch label="Someone replies to me" detail="Answers to your comments" checked={viewer.alerts.replies} onCheckedChange={alert('replies')} />
             <Switch label="A report changes" detail="Yours, and any you follow" checked={viewer.alerts.statusChanges} onCheckedChange={alert('statusChanges')} />
             <Switch label="Something serious happens nearby" detail="In your home area and areas you follow" checked={viewer.alerts.areaAlerts} onCheckedChange={alert('areaAlerts')} />
+            {PushSwitch && <Suspense fallback={null}><PushSwitch /></Suspense>}
             <Switch label="Hide my name" detail={`Neighbours see “A resident of ${viewer.homeArea ?? 'Karachi'}” and cannot open this profile`} checked={viewer.hideName} onCheckedChange={(hideName) => update({ hideName })} />
           </div>
         </Card>

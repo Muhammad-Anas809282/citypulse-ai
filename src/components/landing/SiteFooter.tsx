@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { aboutPath, demoPath, siteNav } from '@/config/public'
+import { isLive } from '@/lib/mode'
 import { HeartbeatSwitch } from '../brand/HeartbeatSwitch'
 import { Logo } from '../brand/Logo'
 import { staffSignInPath } from '../department/paths'
@@ -34,16 +35,16 @@ export function SiteFooter() {
             <li><Link to="/staff/request" className={link}>Ask for access</Link></li>
             {/* <li><Link to="/design/brand" className={link}>Design system</Link></li> */}
           </List>
-          <List title="This demo">
+          <List title={isLive ? 'About' : 'This demo'}>
             <li><Link to={demoPath} className={link}>Guided demo</Link></li>
-            <li><Link to={aboutPath} className={link}>About</Link></li>
-            <li><SectionLink page={aboutPath} id="simulated" className={link}>What is simulated</SectionLink></li>
+            <li><Link to={aboutPath} className={link}>{isLive ? 'About CityPulse AI' : 'About'}</Link></li>
+            <li><SectionLink page={aboutPath} id="simulated" className={link}>{isLive ? 'What works today' : 'What is simulated'}</SectionLink></li>
             <li><SectionLink page={aboutPath} id="privacy" className={link}>Privacy</SectionLink></li>
             <li><SectionLink page={aboutPath} id="credits" className={link}>Credits</SectionLink></li>
           </List>
         </div>
         <div className="mt-14 flex flex-wrap items-center justify-between gap-x-8 gap-y-5 border-t border-vein pt-7 text-small text-ink-3">
-          <p className="max-w-2xl">© 2026 CityPulse AI. A hackathon demonstration, not run by any Karachi department. Roads and maps from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-ink-2 underline underline-offset-3 hover:text-ink">OpenStreetMap contributors</a>.</p>
+          <p className="max-w-2xl">© 2026 CityPulse AI. {isLive ? 'Built for a hackathon' : 'A hackathon demonstration'}, not run by any Karachi department. Roads and maps from <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer" className="text-ink-2 underline underline-offset-3 hover:text-ink">OpenStreetMap contributors</a>.</p>
           <div className="flex items-center gap-1"><HeartbeatSwitch /><ThemeSwitch /></div>
         </div>
       </Column>

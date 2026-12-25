@@ -6,7 +6,7 @@ import { zoneFor, type Zone } from '@/domain/city'
 import { runOf, type ModelRun } from '@/domain/intelligence'
 import type { Officer, Official, WorkOrder } from '@/domain/operations'
 import { DAY, recordOf, type JobRecord } from '@/domain/performance'
-import { standingOf, type Appeal, type StaffRequest } from '@/domain/platform'
+import { standingOf, type Appeal, type PlatformHealth, type StaffRequest } from '@/domain/platform'
 import { disputeReasons } from '@/domain/report'
 import type { Comment, Flag, Report } from '@/domain/types'
 import { brokenAt } from '../../core/audit'
@@ -14,8 +14,12 @@ import type { Deps } from '../../core/deps'
 import type { AppealDoc, AuditDoc, CitizenDoc, FlagDoc, ReportDoc, StaffRequestDoc } from '../../core/docs'
 import { read } from '../../core/http'
 import { currentPlatform } from '../../core/platform'
-import { aliasOf, personIn } from '../../core/views'
+import { aliasOf, personIn, withAuthors } from '../../core/views'
 import { may, needAdmin, type StaffWho } from '../../core/who'
+import { dayOf } from '../ai/budget'
+import { canAsk } from '../ai/gemini'
+import { vapidOf } from '../jobs/push'
+import { reportsFor } from '../reading/feed'
 
 /** What administrators read. Each view names what it sends, and each list goes only to those with the power for it. */
 
@@ -60,7 +64,7 @@ const AuditQuery = z.strictObject({
   cursor: z.coerce.number().int().min(1).optional(),
   limit: Page.limit,
 })
-const CitizensQuery = z.strictObject({ q: z.string().max(80).default(''), area: z.string().max(60).optional(), show: z.enum(['all', 'paused']).default('all'), ...Page })
+const CitizensQuery = z.strictObject({ q: z.string().max(80).default(''), area: z.string().max(60).optional(), show: z.enum(['all', 'look', 'paused']).default('all'), ...Page })
 
 const wordsIn = (text: string) => text.split(/\s+/).filter(Boolean).slice(0, 6).map((w) => ({ $regex: w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), $options: 'i' }))
 
@@ -72,18 +76,36 @@ function auditFilter(deps: Deps, { area, actor, days, words, cursor }: z.output<
   } as Filter<AuditDoc>
 }
 
+/** People with something turned down, or something that waits for a moderator. */
+async function worthALook(deps: Deps): Promise<string[]> {
+  const flags = await deps.on('flags').find({ state: 'open' }, { projection: { kind: 1, targetId: 1 } }).toArray()
+  const about = (kind: Flag['kind']) => flags.filter((f) => f.kind === kind).map((f) => f.targetId)
+  const [reports, comments] = await Promise.all([
+    deps.on('reports').distinct('authorId', { $or: [{ status: 'rejected' }, { visibility: 'held' }, { _id: { $in: about('report') } }] }),
+    deps.on('comments').distinct('authorId', { official: { $ne: true }, $or: [{ removed: true }, { _id: { $in: about('comment') } }] }),
+  ])
+  return [...new Set([...reports, ...comments])]
+}
+
 async function citizensPage(deps: Deps, viewer: StaffWho, { q, area, show, cursor, limit }: z.output<typeof CitizensQuery>) {
   const now = deps.now()
+  const look = await worthALook(deps)
+  const showing: Record<typeof show, Filter<CitizenDoc>> = {
+    all: {},
+    look: { _id: { $in: look } },
+    paused: { $or: [{ 'suspension.until': { $gt: now } }, { suspension: { $exists: true }, 'suspension.until': null }] },
+  }
   const and: Filter<CitizenDoc>[] = [
     // A name that is hidden cannot be found either, or guessing letters would give it away.
     ...wordsIn(q).map((w) => ({ $or: [{ hideName: { $ne: true }, name: w }, { homeArea: w }] })),
     ...(area ? [{ homeArea: area }] : []),
-    ...(show === 'paused' ? [{ $or: [{ 'suspension.until': { $gt: now } }, { suspension: { $exists: true }, 'suspension.until': null }] }] : []),
+    showing[show],
   ]
-  const where = and.length ? { $and: and } : {}
-  const [found, total] = await Promise.all([
-    deps.on('citizens').find(cursor ? { $and: [...and, { _id: { $gt: cursor } }] } : where).sort({ _id: 1 }).limit(limit + 1).toArray(),
-    deps.on('citizens').countDocuments(where),
+  const [found, total, all, looked, paused] = await Promise.all([
+    deps.on('citizens').find({ $and: [...and, ...(cursor ? [{ _id: { $gt: cursor } }] : [])] }).sort({ _id: 1 }).limit(limit + 1).toArray(),
+    deps.on('citizens').countDocuments({ $and: and }),
+    // Of everyone, whatever is searched for, as the screen counts them.
+    ...(['all', 'look', 'paused'] as const).map((s) => deps.on('citizens').countDocuments(showing[s])),
   ])
   const page = found.slice(0, limit)
   const ids = page.map((c) => c._id)
@@ -94,6 +116,7 @@ async function citizensPage(deps: Deps, viewer: StaffWho, { q, area, show, curso
   ])
   return {
     total,
+    counts: { all, look: looked, paused },
     next: found.length > limit ? ids.at(-1)! : null,
     citizens: page.map((c) => {
       const citizen = personIn(deps, c, viewer, '')
@@ -211,4 +234,25 @@ export const readRoutes = (deps: Deps) =>
     .get('/admin/citizens', async (req, res) => {
       const admin = needAdmin(res, 'people.manage')
       res.json(await citizensPage(deps, admin, read(CitizensQuery, req.query)))
+    })
+    /** The newest reports of one person, as far as this administrator may see them. */
+    .get('/admin/citizens/:id/reports', async (req, res) => {
+      const admin = needAdmin(res, 'people.manage')
+      const docs = await reportsFor(deps, admin, { authorId: req.params.id }).sort({ createdAt: -1, _id: -1 }).limit(5).toArray()
+      res.json({ reports: (await withAuthors(deps, docs, admin)).reports })
+    })
+    /** What the server runs on, without a single address or key. */
+    .get('/admin/health', async (_req, res) => {
+      needAdmin(res, 'feed.view')
+      const from = performance.now()
+      const alive = await deps.db.command({ ping: 1 }).then(() => true, () => false)
+      const answer: PlatformHealth = {
+        database: alive ? { ok: true, ms: Math.round(performance.now() - from) } : { ok: false, ms: 0 },
+        entries: await deps.on('auditLog').estimatedDocumentCount(),
+        ai: { model: canAsk(deps), spent: (await deps.on('aiSpend').findOne({ _id: dayOf(deps.now()) }))?.dollars ?? 0, budget: deps.config.AI_DAILY_BUDGET },
+        mail: deps.config.CODES === 'screen' ? 'screen' : deps.config.RESEND_API_KEY ? 'sent' : 'none',
+        photos: deps.config.R2_BUCKET ? 'cloud' : 'disk',
+        push: vapidOf(deps.config) !== null,
+      }
+      res.json(answer)
     })

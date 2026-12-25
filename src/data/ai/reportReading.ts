@@ -1,7 +1,7 @@
 import { findDuplicates, judge, ownerOf, TITLE_MAX, type ReportDraft, type Suggestion, type Triage } from '@/domain/reporting'
 import { privateDetailIn } from '@/domain/community'
 import type { Category, CategoryId, DrawnMedia, MediaAsset, Report, Severity } from '@/domain/types'
-import { detectionsFor, emergencyWords, insults, issues, offTopicWords, reassurances, romanUrduWords, sceneEvidence, severityClues, type Issue } from './lexicon'
+import { detectionsFor, emergencyWords, insults, issues, offTopicWords, PERIL, perils, reassurances, romanUrduWords, sceneEvidence, severityClues, type Issue } from './lexicon'
 
 /** The word rules, apart from the door in `triage.ts`: a server uses them too, and it cannot load a file that asks which build it is in. */
 
@@ -24,7 +24,9 @@ const URDU = /[\u0600-\u06ff]/
 /** Lower case, no punctuation, with a space at each end so whole words can be matched. */
 const clean = (text: string) => ` ${text.toLowerCase().replace(/[^\p{L}\p{M}\p{N}]+/gu, ' ').trim()} `
 const has = (text: string, phrase: string) => (URDU.test(phrase) ? text.includes(phrase) : text.includes(` ${phrase} `) || text.includes(` ${phrase}s `))
-const found = (text: string, phrases: string[]) => phrases.filter((p) => has(text, p))
+/** Roman Urdu has no fixed spelling. These are the ones people really use, so what is quoted back is what they wrote. */
+const spellings = (phrase: string) => (/\bpani\b|\bnahi\b/.test(phrase) ? [phrase, phrase.replace(/\bpani\b/g, 'paani'), phrase.replace(/\bnahi\b/g, 'nahin'), phrase.replace(/\bpani\b/g, 'paani').replace(/\bnahi\b/g, 'nahin')] : [phrase])
+const found = (text: string, phrases: string[]) => phrases.flatMap((p) => spellings(p).find((s) => has(text, s)) ?? [])
 
 function languageOf(text: string): Triage['language'] {
   if (URDU.test(text)) return 'Urdu'
@@ -81,8 +83,15 @@ export const kindOf = (report: Pick<Report, 'title' | 'body'>) => classify(clean
 
 const basePoints: Record<Severity, number> = { low: 0, moderate: 1, high: 2, critical: 3 }
 
+/** Whether the words say that somebody is in danger at this moment. */
+const inPeril = (text: string) => perils.some((p) => p.test(text))
+
 function weigh(text: string, issue: Issue | null): Suggestion<Severity> {
-  const clues = severityClues.filter((c) => found(text, c.words).length)
+  if (inPeril(text)) return { value: 'critical', confidence: 0.86, reasons: [PERIL], alternatives: ['high'] }
+  const heard = severityClues.filter((c) => found(text, c.words).length)
+  // "A small child was hurt" is not a small matter.
+  const grave = heard.some((c) => c.points >= 1.5)
+  const clues = heard.filter((c) => c.points > 0 || !grave)
   const points = basePoints[issue?.base ?? 'moderate'] + clues.reduce((n, c) => n + c.points, 0)
   const limits: [Severity, number][] = [['low', 0.8], ['moderate', 2.6], ['high', 4.2], ['critical', Infinity]]
   const index = limits.findIndex(([, limit]) => points < limit)
@@ -147,7 +156,7 @@ export function readReport({ draft, categories, reports }: TriageInput): Triage 
     },
     moderation: judge({ privateDetail: privateDetailIn(`${draft.body} ${draft.place}`), insult: found(text, insults)[0] ?? null, civic }),
     duplicates: issue && draft.position ? findDuplicates({ position: draft.position, category: issue.category, kind: issue.id }, reports, kindOf) : [],
-    emergency: found(calm, emergencyWords).length > 0,
+    emergency: inPeril(calm) || found(calm, emergencyWords).length > 0,
     evidence: distinct(words),
     detections: Object.fromEntries(photos.map((p) => [p.id, detectionsFor(p.scene, p.framing)])),
   }

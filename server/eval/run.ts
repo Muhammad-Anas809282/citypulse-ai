@@ -9,6 +9,7 @@ import { makeIndexes } from '../src/core/indexes'
 import { readWords } from '../src/modules/ai/triage'
 import { readReport } from '@/data/ai/reportReading'
 import { labelled, type Labelled, type Language } from './reports'
+import { unseen } from './unseen'
 
 /**
  * How well the reports are read. From server/: `npx tsx eval/run.ts`, or with `--wrong` to list the mistakes.
@@ -20,7 +21,7 @@ import { labelled, type Labelled, type Language } from './reports'
 interface Result { report: Labelled; triage: Triage }
 
 const draftOf = ({ text }: Labelled): ReportDraft => ({ media: [], body: text, position: null, area: null, place: '' })
-const byRules = (): Result[] => labelled.map((report) => ({ report, triage: readReport({ draft: draftOf(report), categories, reports: [] }) }))
+const byRules = (reports: Labelled[]): Result[] => reports.map((report) => ({ report, triage: readReport({ draft: draftOf(report), categories, reports: [] }) }))
 
 const measures: { name: string; of: (r: Labelled) => boolean; right: (r: Result) => boolean }[] = [
   { name: 'category', of: () => true, right: ({ report, triage }) => (triage.category?.value ?? null) === report.category },
@@ -46,7 +47,8 @@ function show(name: string, results: Result[]) {
   }
 }
 
-show('The word rules', byRules())
+show('The word rules', byRules(labelled))
+show('The word rules, on reports they were not written for', byRules(unseen))
 
 if (!process.env.CITYPULSE_GEMINI_KEY || !process.argv.includes('--gemini')) console.log('\nGemini was not measured. That needs CITYPULSE_GEMINI_KEY and `--gemini`, because it spends money.')
 else {

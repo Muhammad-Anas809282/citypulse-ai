@@ -116,6 +116,34 @@ describe('simulated reading', () => {
   })
 })
 
+describe('a life in danger', () => {
+  it.each([
+    'Two people are trapped inside a van in the underpass, water is rising.',
+    'A boy has fallen into the open drain.',
+    'Roof collapsed, workers still under the bricks.',
+    'Aik aadmi nalay mein gir gaya hai aur abhi andar hai.',
+    'Bachay lift mein phansay hue hain.',
+    'Log malbay ke neechay dabay hue hain.',
+    'ایک بچہ مین ہول میں گر گیا ہے، اندر سے آواز آ رہی ہے۔',
+    'لوگ چھت کے ملبے میں دبے ہوئے ہیں۔',
+  ])('is critical, and offers the rescue number: %s', (body) => {
+    expect(read(body)).toMatchObject({ emergency: true, severity: { value: 'critical' } })
+  })
+  it.each([
+    'Cars and buses are stuck in traffic since morning because the signal is off.',
+    'People are stuck in heavy traffic at the crossing.',
+    'The wall is broken. Nobody is trapped and no one was hurt.',
+    'Gaariyan phansi hui hain, signal band hai.',
+    'سگنل بند ہے اور گاڑیاں پھنسی ہوئی ہیں۔',
+  ])('is not seen where there is none: %s', (body) => {
+    expect(read(body).emergency).toBe(false)
+    expect(read(body).severity.value).not.toBe('critical')
+  })
+  it('is not made small by a small word', () => {
+    expect(read('A small child fell in the open manhole and was hurt.').severity.value).toBe('critical')
+  })
+})
+
 describe('moderation', () => {
   it('blocks private details and insults, and says which', () => {
     const phone = read('Open manhole here. Call me on 0300 1234567 for details.').moderation

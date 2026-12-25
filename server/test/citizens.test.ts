@@ -303,7 +303,8 @@ describe('comments', () => {
     const id = await report('bilal')
     const { body: { comment } } = await say(ayesha!, id, 'These idiots never come.')
     await expect.poll(() => s.deps.on('flags').findOne({ targetId: comment.id })).toMatchObject({ kind: 'comment', by: 'ai', reason: 'insult', state: 'open' })
-    expect(s.events.find((e) => e.event.type === 'flag' && e.event.flag.targetId === comment.id)!.to).toEqual(['moderators'])
+    // It is told a moment after it is saved.
+    await expect.poll(() => s.events.find((e) => e.event.type === 'flag' && e.event.flag.targetId === comment.id)?.to).toEqual(['moderators'])
     await s.deps.on('platform').insertOne({ _id: 'platform', version: 1, rules: defaultRules, settings: { ...defaultSettings, readComments: false }, changedBy: 'x', at: 1 })
     const quiet = await say(ayesha!, id, 'Idiots, all of them.')
     await new Promise((r) => setTimeout(r, 300))

@@ -13,6 +13,7 @@ interface PlatformState extends PlatformSnapshot {
   status: 'idle' | 'ready' | 'error'
   /** Past AI readings. Loaded once per visit and never saved. */
   runs: ModelRun[]
+  runsLoaded: boolean
   load: () => Promise<void>
   reload: () => Promise<void>
   loadRuns: () => Promise<void>
@@ -44,13 +45,14 @@ export const usePlatform = create<PlatformState>()(
       return {
         ...empty,
         runs: [],
+        runsLoaded: false,
         status: 'idle',
         load: async () => {
           if (get().status !== 'ready') await fetchAll()
         },
         reload: fetchAll,
         loadRuns: async () => {
-          if (!get().runs.length) set({ runs: await cityData.loadModelRuns().catch(() => []) })
+          if (!get().runsLoaded) set({ runs: await cityData.loadModelRuns().catch(() => []), runsLoaded: true })
         },
         receive: (event) => {
           if (event.type !== 'flag' || (event.flag.by === 'ai' && !get().settings.readComments)) return
@@ -62,7 +64,7 @@ export const usePlatform = create<PlatformState>()(
       ...serverSide,
       name: 'citypulse.platform',
       version: 1,
-      partialize: ({ load: _l, reload: _r, loadRuns: _lr, receive: _rc, runs: _runs, status, ...saved }) => ({ ...saved, status: status === 'ready' ? ('ready' as const) : ('idle' as const) }),
+      partialize: ({ load: _l, reload: _r, loadRuns: _lr, receive: _rc, runs: _runs, runsLoaded: _rl, status, ...saved }) => ({ ...saved, status: status === 'ready' ? ('ready' as const) : ('idle' as const) }),
       // Settings added later must not be missing from an older save.
       merge: (saved, current) => {
         const kept = (saved ?? {}) as Partial<PlatformState>

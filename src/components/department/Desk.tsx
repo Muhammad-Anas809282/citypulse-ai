@@ -5,7 +5,7 @@ import { activeSignals, districtAt, zoneFor, type CitySignal, type District, typ
 import { isHeld } from '@/domain/community'
 import { isLate } from '@/domain/explorer'
 import { orderFor, stageOf, type Officer, type Official, type Stage, type WorkOrder } from '@/domain/operations'
-import { recordOf, type JobRecord } from '@/domain/performance'
+import { joined, recordOf, type JobRecord } from '@/domain/performance'
 import { byPriority, noReading, priorityOf, type Priority } from '@/domain/priority'
 import { disputeReasons } from '@/domain/report'
 import type { Department, Report } from '@/domain/types'
@@ -122,13 +122,13 @@ export function DeskGate({ children, fallback }: { children: ReactNode; fallback
 /** Past and present jobs as rows to count. Empty until the past has loaded. */
 export function useRecords(): { records: JobRecord[]; ready: boolean } {
   const { jobs, department, zones } = useDesk()
-  const { history, loadHistory } = useOperations()
+  const { history, pastLoaded, loadHistory } = useOperations()
   useEffect(() => {
     void loadHistory()
   }, [loadHistory])
   const records = useMemo(
-    () => (history.length ? [...history.filter((r) => r.departmentId === department.id).map((r) => ({ ...r, zoneId: (r.districtId && zoneFor(zones, department.id, r.districtId)?.id) ?? r.zoneId })), ...jobs.map((j) => recordOf(j.report, j.order, j.zone?.id ?? '', disputeReasons, j.districtId))] : []),
-    [history, jobs, department.id, zones],
+    () => (pastLoaded ? joined(history.filter((r) => r.departmentId === department.id).map((r) => ({ ...r, zoneId: (r.districtId && zoneFor(zones, department.id, r.districtId)?.id) ?? r.zoneId })), jobs.map((j) => recordOf(j.report, j.order, j.zone?.id ?? '', disputeReasons, j.districtId))) : []),
+    [history, pastLoaded, jobs, department.id, zones],
   )
-  return { records, ready: history.length > 0 }
+  return { records, ready: pastLoaded }
 }

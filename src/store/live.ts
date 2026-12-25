@@ -33,8 +33,8 @@ const personOf = ({ role, accountId, officialId, adminId }: Session) => (role ==
 /** Takes everything private off this screen at once, before anyone has asked the server for anything. */
 function forget() {
   useCommunity.setState({ status: 'loading', engagement: {}, notifications: [], comments: [], citizens: [], reports: [] })
-  usePlatform.setState({ flags: [], appeals: [], requests: [], audit: [], runs: [] })
-  useOperations.setState({ officers: [], orders: {}, history: [], seen: {}, status: 'idle' })
+  usePlatform.setState({ flags: [], appeals: [], requests: [], audit: [], runs: [], runsLoaded: false })
+  useOperations.setState({ officers: [], orders: {}, history: [], pastLoaded: false, seen: {}, status: 'idle' })
   useTravel.setState({ commutes: [], journeys: [], recents: [], active: null, alertedAt: {}, checks: {}, status: 'idle' })
   useNotices.getState().clear()
   useTrip.getState().clear()

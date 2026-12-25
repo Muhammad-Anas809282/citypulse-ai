@@ -14,6 +14,7 @@ import { AiTag, Badge, Button, Card, CardHeader, categoryIcon, DemoTag, Segmente
 import { askForecast } from '@/data/ai/readings/forecast'
 import { districtName, type DistrictId } from '@/domain/city'
 import { agreement, agreementByWeek, atThreshold, calibration, calibrationGap, findClusters, holdQuality, mixUps, runOf } from '@/domain/intelligence'
+import { joined } from '@/domain/performance'
 import { cn } from '@/lib/cn'
 import { isLive } from '@/lib/mode'
 import { useReading } from '@/lib/useReading'
@@ -109,18 +110,18 @@ function Figure({ label, value, note }: { label: string; value: string; note: st
 
 function ModelView() {
   const { published, reports, categories, now } = useOffice()
-  const { runs: past, loadRuns, settings } = usePlatform()
+  const { runs: past, runsLoaded, loadRuns, settings } = usePlatform()
   useEffect(() => {
     void loadRuns()
   }, [loadRuns])
-  const runs = useMemo(() => (past.length ? [...past, ...reports.flatMap((r) => (published.includes(r) ? (runOf(r) ?? []) : []))] : []), [past, reports, published])
+  const runs = useMemo(() => joined(past, reports.flatMap((r) => (published.includes(r) ? (runOf(r) ?? []) : []))), [past, reports, published])
   const [sure, setSure] = useState(settings.sure)
   const view = useMemo(() => {
     const month = runs.filter((r) => r.at > now - 28 * 86_400_000)
     const buckets = calibration(runs)
     return { month, weeks: agreementByWeek(runs, now, 12), buckets, gap: calibrationGap(buckets), wrong: mixUps(runs), held: holdQuality(runs), category: agreement(month, 'category'), severity: agreement(month, 'severity') }
   }, [runs, now])
-  if (!runs.length) return <div role="status" aria-label="Counting past answers" className="grid gap-5"><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-28 rounded-lg" />)}</div><Skeleton className="h-72 rounded-lg" /></div>
+  if (!runsLoaded) return <div role="status" aria-label="Counting past answers" className="grid gap-5"><div className="grid grid-cols-2 gap-4 lg:grid-cols-4">{[1, 2, 3, 4].map((n) => <Skeleton key={n} className="h-28 rounded-lg" />)}</div><Skeleton className="h-72 rounded-lg" /></div>
   const label = (id: string) => categories.find((c) => c.id === id)?.label ?? id
   const { asked, caught } = atThreshold(view.month, sure)
   const most = Math.max(1, ...view.wrong.map((w) => w.count))

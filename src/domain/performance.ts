@@ -41,6 +41,15 @@ export function recordOf(report: Report, order: WorkOrder | undefined, zoneId: s
   }
 }
 
+/**
+ * The past and the present as one list, each thing once. A server's past already holds the reports on
+ * screen, and the ones on screen are newer.
+ */
+export function joined<T extends { id: string }>(past: T[], present: T[]): T[] {
+  const here = new Set(present.map((r) => r.id))
+  return [...past.filter((r) => !here.has(r.id)), ...present]
+}
+
 const HOUR = 3_600_000
 export const DAY = 24 * HOUR
 export const WEEK = 7 * DAY

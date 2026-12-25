@@ -3,7 +3,7 @@ import { createContext, useContext, useEffect, useMemo, type ReactNode } from 'r
 import { activeSignals, districtAt, zoneFor, type CitySignal, type District, type DistrictId, type Zone } from '@/domain/city'
 import { isHeld } from '@/domain/community'
 import { orderFor, type Officer, type Official } from '@/domain/operations'
-import { recordOf, type JobRecord } from '@/domain/performance'
+import { joined, recordOf, type JobRecord } from '@/domain/performance'
 import type { Admin } from '@/domain/platform'
 import { disputeReasons } from '@/domain/report'
 import type { Category, Citizen, Department, Report } from '@/domain/types'
@@ -98,17 +98,17 @@ export function OfficeGate({ children, fallback }: { children: ReactNode; fallba
 /** Every department's past and present jobs, as rows to count. */
 export function useCityRecords(): { records: JobRecord[]; ready: boolean } {
   const { published, zones, districtOf } = useOffice()
-  const { history, orders, loadHistory } = useOperations()
+  const { history, pastLoaded, orders, loadHistory } = useOperations()
   useEffect(() => {
     void loadHistory()
   }, [loadHistory])
   const records = useMemo(() => {
-    if (!history.length) return []
+    if (!pastLoaded) return []
     const live = published.map((r) => {
       const district = districtOf(r)
       return recordOf(r, orderFor(r, orders), (district && zoneFor(zones, r.departmentId, district)?.id) ?? '', disputeReasons, district)
     })
-    return [...history, ...live]
-  }, [history, published, orders, zones, districtOf])
-  return { records, ready: history.length > 0 }
+    return joined(history, live)
+  }, [history, pastLoaded, published, orders, zones, districtOf])
+  return { records, ready: pastLoaded }
 }

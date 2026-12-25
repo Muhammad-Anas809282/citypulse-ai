@@ -167,10 +167,12 @@ export const useCommunity = create<CommunityState>()(
           const accountId = viewerIdOf(useSession.getState())
           if (!accountId || paused(accountId)) return
           const on = !(get().engagement[accountId] ?? emptyEngagement)[listFor[action]].includes(targetId)
+          // Before anything is sent: the answer can be faster than the rest of this press.
+          const undo = undoToggle(accountId, action, targetId, on)
           applyToggle(accountId, action, targetId, on)
           const report = get().reports.find((r) => r.id === targetId)
           const send = action === 'follow' && on && report ? cityData.followReport(accountId, report) : cityData.setEngagement(accountId, action, targetId, on)
-          commit(undoToggle(accountId, action, targetId, on), send)
+          commit(undo, send)
         },
 
         addComment: (reportId, body, parentId) => {

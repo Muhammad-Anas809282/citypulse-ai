@@ -23,6 +23,8 @@ interface OperationsState extends OperationsSnapshot {
   status: 'idle' | 'ready' | 'error'
   /** Past jobs. Loaded once per visit and never saved. */
   history: JobRecord[]
+  /** The past has been asked for and has answered. It may still be empty. */
+  pastLoaded: boolean
   /** When each department's desk last looked at its alerts. */
   seen: Partial<Record<DepartmentId, number>>
   load: () => Promise<void>
@@ -93,6 +95,7 @@ export const useOperations = create<OperationsState>()(
         officers: [],
         orders: {},
         history: [],
+        pastLoaded: false,
         seen: {},
         status: 'idle',
         load: async () => {
@@ -100,7 +103,7 @@ export const useOperations = create<OperationsState>()(
         },
         reload: fetchAll,
         loadHistory: async () => {
-          if (!get().history.length) set({ history: await cityData.loadHistory().catch(() => []) })
+          if (!get().pastLoaded) set({ history: await cityData.loadHistory().catch(() => []), pastLoaded: true })
         },
 
         accept: (reportId, note, plan) => {

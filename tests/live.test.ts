@@ -328,3 +328,10 @@ describe('the live line', () => {
     await vi.waitFor(() => expect(platform.getState().settings.newReports).toBe(false))
   })
 })
+
+describe('the past and the present', () => {
+  it('are one list with every job once, and the one on screen wins', async () => {
+    const { joined } = await import('@/domain/performance')
+    expect(joined([{ id: 'a', n: 1 }, { id: 'b', n: 1 }], [{ id: 'b', n: 2 }, { id: 'c', n: 2 }])).toEqual([{ id: 'a', n: 1 }, { id: 'b', n: 2 }, { id: 'c', n: 2 }])
+  })
+})

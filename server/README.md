@@ -80,7 +80,7 @@ These are the owner's steps: each needs an account. None of them has been done o
    password manager. A changed `AUDIT_SECRET` makes the old audit log look altered.
 6. **Render.** New, Blueprint, choose this repository. It reads `render.yaml` and asks for each value marked
    `sync: false`. `SITE_ORIGINS` is the live website's address, such as `https://your-live-site.vercel.app`.
-   `GEMINI_API_KEY` and the three `VAPID_` values may be left for later, and set `GEMINI_PAID=true` in the
+   `CITYPULSE_GEMINI_KEY` and the three `VAPID_` values may be left for later, and set `GEMINI_PAID=true` in the
    dashboard only for a paid key. The database is `citypulse_staging` (`MONGODB_DB`).
 7. **Fill it**, from your own computer, with the same database, `APP_SECRET` and `AUDIT_SECRET` as staging
    (PowerShell):

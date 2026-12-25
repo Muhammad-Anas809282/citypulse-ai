@@ -13,7 +13,7 @@ import { labelled, type Labelled, type Language } from './reports'
 /**
  * How well the reports are read. From server/: `npx tsx eval/run.ts`, or with `--wrong` to list the mistakes.
  *
- * Without a key it measures the word rules and needs no database. With GEMINI_API_KEY set it also measures Gemini,
+ * It measures the word rules and needs no database. With `--gemini` and CITYPULSE_GEMINI_KEY it also measures Gemini,
  * through the same code the server runs, and spends that key's money within AI_DAILY_BUDGET. The reports are
  * invented, so the unpaid tier may read them. What it spends is kept in a database named citypulse_eval.
  */
@@ -48,7 +48,7 @@ function show(name: string, results: Result[]) {
 
 show('The word rules', byRules())
 
-if (!process.env.GEMINI_API_KEY) console.log('\nNo GEMINI_API_KEY, so Gemini was not measured.')
+if (!process.env.CITYPULSE_GEMINI_KEY || !process.argv.includes('--gemini')) console.log('\nGemini was not measured. That needs CITYPULSE_GEMINI_KEY and `--gemini`, because it spends money.')
 else {
   const config = readConfig({ APP_SECRET: 'evaluation-only-evaluation-only-1', AUDIT_SECRET: 'evaluation-only-evaluation-only-2', MONGODB_URI: 'mongodb://127.0.0.1:27117/?replicaSet=rs0', ...process.env })
   const database = await connect(config.MONGODB_URI, 'citypulse_eval')

@@ -47,7 +47,7 @@ services:
         sync: false
       - key: R2_SECRET_ACCESS_KEY
         sync: false
-      - key: GEMINI_API_KEY
+      - key: CITYPULSE_GEMINI_KEY
         sync: false
       - key: VAPID_PUBLIC_KEY
         sync: false

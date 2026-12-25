@@ -25,7 +25,7 @@ import { openServer } from './harness'
 type Server = Awaited<ReturnType<typeof openServer>>
 let s: Server
 /** A server whose key is paid for, and whose model is ours. */
-beforeAll(async () => { s = await openServer({ GEMINI_PAID: 'true', GEMINI_API_KEY: 'not-a-real-key' }) })
+beforeAll(async () => { s = await openServer({ GEMINI_PAID: 'true', CITYPULSE_GEMINI_KEY: 'not-a-real-key' }) })
 afterAll(() => s?.close())
 
 const here: [number, number] = [24.92, 67.09]
@@ -189,7 +189,7 @@ describe('when the model is no use, the rules answer', () => {
     expect(model).toHaveBeenCalledTimes(2)
   })
   it('no key, or a tier that learns from what it is sent', async () => {
-    const [unpaid, keyless] = [await openServer({ GEMINI_API_KEY: 'not-a-real-key' }), await openServer({ GEMINI_PAID: 'true' })]
+    const [unpaid, keyless] = [await openServer({ CITYPULSE_GEMINI_KEY: 'not-a-real-key' }), await openServer({ GEMINI_PAID: 'true' })]
     try {
       setModel(unpaid.deps, model)
       for (const of of [unpaid, keyless]) {

@@ -48,7 +48,7 @@ const models = new WeakMap<Config, Model | null>()
 /** For tests: a model that calls nobody. */
 export const setModel = (deps: Pick<Deps, 'config'>, model: Model | null) => void models.set(deps.config, model)
 function modelOf({ config }: Pick<Deps, 'config'>): Model | null {
-  if (!models.has(config)) models.set(config, config.GEMINI_API_KEY ? google(config.GEMINI_API_KEY, config.GEMINI_MODEL) : null)
+  if (!models.has(config)) models.set(config, config.CITYPULSE_GEMINI_KEY ? google(config.CITYPULSE_GEMINI_KEY, config.GEMINI_MODEL) : null)
   return models.get(config)!
 }
 

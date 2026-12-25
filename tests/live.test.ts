@@ -54,6 +54,7 @@ beforeEach(async () => {
   answers = {
     'GET /auth/me': () => ({ body: here === 'sadia' ? { ...nobody, accountId: sadia.id } : nobody }),
     'GET /reports': () => ({ body: { reports: [report('KHI-1'), report('KHI-2', { authorId: sadia.id, status: 'resolved' })], people: [person('bilal-1', 'Bilal')], comments: [], next: null } }),
+    'GET /me/work': () => ({ body: { reports: [], people: [], comments: [], next: null } }),
     'GET /me/community': () => ({ body: here === 'sadia' ? { citizen: sadia, engagement: { ...none, saved: ['KHI-1'] }, notifications: [{ id: 'n1', recipientId: sadia.id, kind: 'reply', title: 'Private words', body: 'B', createdAt: 1, read: false }] } : { citizen: null, engagement: none, notifications: [] } }),
     'GET /me/appeals': () => ({ body: { appeals: [{ id: 'a1', reportId: 'KHI-2', citizenId: sadia.id, body: 'Look again.', at: 1 }] } }),
     'GET /directory': () => ({ body: { areas: ['Lyari'], categories: [], departments: [], officials: [], admins: [] } }),

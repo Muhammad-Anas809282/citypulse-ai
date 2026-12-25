@@ -24,7 +24,8 @@ const Settings = z.object({
   R2_SECRET_ACCESS_KEY: optional,
   /** Where files go when there is no R2. Development only. */
   FILES_DIR: z.string().default('.files'),
-  GEMINI_API_KEY: optional,
+  /** A name of our own on purpose: many computers have a GEMINI_API_KEY for something else, and that one is never ours to spend. */
+  CITYPULSE_GEMINI_KEY: optional,
   GEMINI_MODEL: z.string().default('gemini-3.5-flash-lite'),
   /** Dollars a day. After that, the rules answer until midnight in Karachi. */
   AI_DAILY_BUDGET: z.coerce.number().min(0).default(1),

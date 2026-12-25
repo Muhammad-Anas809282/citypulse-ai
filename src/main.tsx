@@ -1,4 +1,4 @@
-import '@fontsource-variable/archivo/wdth.css'
+import '@/styles/fonts.css'
 import '@fontsource-variable/public-sans/index.css'
 import '@fontsource/noto-nastaliq-urdu/arabic-400.css'
 import '@fontsource/noto-nastaliq-urdu/arabic-700.css'

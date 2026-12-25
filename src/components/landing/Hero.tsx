@@ -9,6 +9,7 @@ import { demoPath } from '@/config/public'
 import { pulseSources } from '@/domain/showcase'
 import { isOpen } from '@/domain/community'
 import type { Report } from '@/domain/types'
+import { cn } from '@/lib/cn'
 import { ease } from '@/lib/motion'
 import { useCommunity, usePublicReports } from '@/store/community'
 import { reportPath } from '../community/parts'
@@ -18,11 +19,19 @@ import { CityVeins, type Camera, type Project, type Spot } from './CityVeins'
 import { EnterLink } from './parts'
 import { useSite } from './site'
 
+/**
+ * Above the words on a phone: the room for the city. It shrinks on short screens, so that every button stays on the
+ * first screen. `heroCamera` does the same sum, to keep the city inside it.
+ */
+const SKY = '[--sky:clamp(11rem,calc(100svh-33.5rem),calc(17.5rem+8vw))]'
+
 /** The city sits to the upper right, so the words can stand in the Arabian Sea. On a phone it goes above them. */
-const heroCamera = (width: number, height: number): Camera =>
-  width >= 1024
-    ? { scale: Math.max(1.02, width / 1300), x: width * 0.7, y: height * 0.47 }
-    : { scale: Math.max(0.34, width / 1040), x: width * 0.44, y: width * 0.1 + 172 }
+const heroCamera = (width: number, height: number): Camera => {
+  if (width >= 1024) return { scale: Math.max(1.02, width / 1300), x: width * 0.7, y: height * 0.47 }
+  const full = 280 + width * 0.08
+  const sky = Math.min(full, Math.max(176, Math.min(height, window.innerHeight) - 536))
+  return { scale: Math.max(0.34, width / 1040) * Math.sqrt(sky / full), x: width * 0.44, y: width * 0.1 + 172 - (full - sky) * 0.6 }
+}
 
 const spotOf = (r: Report): Spot => ({ id: r.id, at: r.position, level: r.severity })
 
@@ -107,20 +116,20 @@ export function Hero() {
   )
 
   return (
-    <section ref={root} data-theme="dark" aria-label="Introduction" className="relative isolate flex min-h-[max(100svh,44rem)] flex-col justify-end overflow-hidden bg-harbour text-ink">
+    <section ref={root} data-theme="dark" aria-label="Introduction" className={cn('relative isolate flex min-h-[max(100svh,44rem)] flex-col justify-end overflow-hidden bg-harbour text-ink', SKY)}>
       <div data-hero-city className="absolute inset-0 -z-10">
         <CityVeins className="absolute inset-0" camera={heroCamera} spots={spots} beat={beat} still={still} onBeatEnd={() => setTurn((t) => t + 1)} onProject={onProject} onPress={press} />
         <AnimatePresence mode="wait">{report && at && width > 0 && <BeatLabel key={report.id} report={report} at={at} width={width} />}</AnimatePresence>
       </div>
       {/* Water for the words to stand on. */}
-      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-transparent from-[14rem] via-harbour via-[calc(18.5rem+8vw)] to-harbour lg:bg-linear-to-r lg:from-harbour lg:from-22% lg:via-harbour/75 lg:via-42% lg:to-transparent lg:to-64%" />
+      <div aria-hidden className="pointer-events-none absolute inset-0 -z-10 bg-linear-to-b from-transparent from-[calc(var(--sky)-3.5rem-8vw)] via-harbour via-[calc(var(--sky)+1rem)] to-harbour lg:bg-linear-to-r lg:from-harbour lg:from-22% lg:via-harbour/75 lg:via-42% lg:to-transparent lg:to-64%" />
       <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 -z-10 h-40 bg-linear-to-t from-harbour to-transparent max-lg:hidden" />
 
-      <div className="pointer-events-none mx-auto w-full max-w-[88rem] px-4 pt-[calc(17.5rem+8vw)] pb-10 *:pointer-events-auto sm:px-8 lg:pt-32 lg:pb-14">
+      <div className="pointer-events-none mx-auto w-full max-w-[88rem] px-4 pt-(--sky) pb-10 *:pointer-events-auto sm:px-8 lg:pt-32 lg:pb-14">
         <div className="mb-5 flex min-h-12 items-center gap-2 lg:hidden">
           {report && (
             <>
-              <EnterLink to={reportPath(report.id)} className="flex min-w-0 flex-1 items-start gap-2.5 rounded-sm">
+              <EnterLink to={reportPath(report.id)} className="flex min-h-11 min-w-0 flex-1 items-start gap-2.5 rounded-sm">
                 <span className="mt-0.5"><SeverityMark level={report.severity} /></span>
                 <span className="min-w-0"><span className="block truncate text-body leading-snug font-semibold">{report.title}</span><span className="tabular block text-small text-ink-2">{report.confirmCount} neighbours confirmed it</span></span>
               </EnterLink>
@@ -130,11 +139,11 @@ export function Hero() {
         </div>
         <h1 data-hero-title className="max-w-[12.5ch] text-hero">Tell Karachi what’s broken. Watch it get fixed.</h1>
         <div data-hero-rest className="max-w-[33rem]">
-          <p className="mt-6 text-lead text-ink-2">Photograph the flooded road, the dark street or the open manhole. AI works out who should fix it, that department gets it, and everyone can see what happens next.</p>
-          <div className="mt-8 flex flex-wrap gap-3">
-            <Button asChild size="lg" trailingIcon={ArrowRight}><EnterLink to={wizardPath()}>Report a problem</EnterLink></Button>
-            <Button asChild size="lg" variant="secondary" icon={Map} className="bg-harbour"><EnterLink to="/citizen/map">Open the city map</EnterLink></Button>
-            <Button asChild size="lg" variant="ghost" icon={Play} className="-ml-4"><Link to={demoPath}>Watch the 3-minute demo</Link></Button>
+          <p className="mt-6 text-lead text-ink-2 max-sm:mt-4">Photograph the flooded road, the dark street or the open manhole. AI works out who should fix it, that department gets it, and everyone can see what happens next.</p>
+          <div className="mt-8 flex flex-wrap gap-3 max-sm:mt-6 max-sm:grid max-sm:grid-cols-2">
+            <Button asChild size="lg" trailingIcon={ArrowRight} className="max-sm:col-span-2"><EnterLink to={wizardPath()}>Report a problem</EnterLink></Button>
+            <Button asChild size="lg" variant="secondary" icon={Map} className="bg-harbour max-sm:gap-2 max-sm:px-2.5"><EnterLink to="/citizen/map"><span className="sm:hidden">City map</span><span className="max-sm:hidden">Open the city map</span></EnterLink></Button>
+            <Button asChild size="lg" variant="ghost" icon={Play} className="-ml-4 max-sm:ml-0 max-sm:border max-sm:border-line-strong max-sm:gap-2 max-sm:bg-harbour max-sm:px-2.5 max-sm:text-ink"><Link to={demoPath}><span className="sm:hidden">3-minute demo</span><span className="max-sm:hidden">Watch the 3-minute demo</span></Link></Button>
           </div>
           <p className="mt-8 text-small text-ink-3">A demonstration. The roads are real, the people and reports are fictional.</p>
         </div>

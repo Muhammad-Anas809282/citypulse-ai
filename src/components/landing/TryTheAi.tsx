@@ -89,7 +89,7 @@ export function TryTheAi() {
         <div className="mt-4 flex flex-wrap items-center gap-2">
           <span className="mr-1 text-small text-ink-3">Or try one in</span>
           {examples.map((e) => (
-            <button key={e.label} type="button" aria-pressed={chosen === e.label} onClick={() => setBody(e.body)} className={cn('min-h-9 rounded-md pointer-coarse:min-h-11 border border-line-strong px-3 text-small font-semibold text-ink-2 transition-[border-color,background-color,color,scale] duration-150 hover:border-primary hover:text-ink active:scale-[0.97] aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-ink', isUrdu(e.label) && 'px-4 font-urdu text-[0.9375rem] leading-[2.2]')}>{e.label}</button>
+            <button key={e.label} type="button" aria-pressed={chosen === e.label} onClick={() => setBody(e.body)} className={cn('min-h-9 rounded-md pointer-coarse:min-h-11 border border-line-strong px-3 text-small font-semibold text-ink-2 transition-[border-color,background-color,color,scale] duration-150 hover:border-primary hover:text-ink active:scale-[0.97] aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-primary-ink', isUrdu(e.label) && 'px-4 font-urdu-name text-[0.9375rem] leading-[2.2]')}>{e.label}</button>
           ))}
         </div>
       </div>

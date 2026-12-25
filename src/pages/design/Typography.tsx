@@ -1,3 +1,5 @@
+// This page shows every width, so it needs the whole font. The rest of the app uses a small part of it.
+import '@fontsource-variable/archivo/wdth.css'
 import { useState } from 'react'
 import { Reveal } from '@/components/motion/Reveal'
 import { PageHeader, Section } from '@/components/PageHeader'

@@ -55,11 +55,11 @@ export function Button({
       {loading ? (
         <LoaderCircle size={px} aria-hidden className="animate-spin [animation-duration:600ms]" />
       ) : (
-        Icon && <Icon size={px} aria-hidden className="transition-transform duration-200 ease-out group-hover/btn:scale-110" />
+        Icon && <Icon size={px} aria-hidden className="shrink-0 transition-transform duration-200 ease-out group-hover/btn:scale-110" />
       )}
       <Slot.Slottable>{children}</Slot.Slottable>
       {Trailing && !loading && (
-        <Trailing size={px} aria-hidden className="transition-transform duration-200 ease-out group-hover/btn:translate-x-0.5" />
+        <Trailing size={px} aria-hidden className="shrink-0 transition-transform duration-200 ease-out group-hover/btn:translate-x-0.5" />
       )}
     </Root>
   )
@@ -85,7 +85,7 @@ export function IconButton({ icon: Icon, label, variant = 'ghost', size = 'md', 
       style={{ '--sweep': v.sweep, ...style } as CSSProperties}
       {...props}
     >
-      <Icon size={iconSize[size] + 1} aria-hidden className="transition-transform duration-200 ease-out group-hover/btn:scale-110" />
+      <Icon size={iconSize[size] + 1} aria-hidden className="shrink-0 transition-transform duration-200 ease-out group-hover/btn:scale-110" />
     </button>
   )
 }

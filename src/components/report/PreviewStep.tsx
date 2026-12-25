@@ -83,7 +83,7 @@ export function PreviewStep({ onBack, onLeave }: { onBack: () => void; onLeave: 
           <WhatNext choices={ready.choices} changed={corrections(ready.triage, ready.choices, categories)} unsure={ready.triage.moderation.verdict === 'review' || (ready.triage.category?.confidence ?? 0) < sure} />
           <Card padded={false} className="overflow-hidden">
             <Suspense fallback={<Skeleton className="h-44 rounded-none" />}><PinMap position={preview.position} label={`Map showing ${preview.place}`} className="h-44 rounded-none border-0" /></Suspense>
-            <p className="px-4 py-3 text-small text-ink-2"><strong className="text-ink">{preview.place}</strong>, {preview.area}</p>
+            <p className="px-4 py-3 text-small text-ink-2"><strong className="text-ink">{preview.place}</strong>, <span className="whitespace-nowrap">{preview.area}</span></p>
           </Card>
         </>
       }

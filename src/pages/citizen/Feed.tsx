@@ -66,7 +66,7 @@ function NeedsYou({ viewer }: { viewer: Citizen }) {
         {rows.map((r) => (
           <li key={r.id} className="py-3.5 last:pb-0">
             <Link to={reportPath(r.id)} className="rounded-sm text-body leading-snug font-semibold hover:text-primary">{r.title}</Link>
-            <p className="mt-0.5 mb-2 text-small text-ink-3">{r.area}, <TimeAgo at={r.createdAt} /></p>
+            <p className="mt-0.5 mb-2 text-small text-ink-3"><span className="whitespace-nowrap">{r.area},</span> <TimeAgo at={r.createdAt} /></p>
             <ConfirmButton report={r} size="sm" />
           </li>
         ))}

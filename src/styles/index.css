@@ -8,9 +8,11 @@
   --color-transparent: transparent;
   --color-current: currentColor;
 
-  --font-display: 'Archivo Variable', 'Public Sans Variable', system-ui, sans-serif;
-  --font-sans: 'Public Sans Variable', system-ui, sans-serif;
+  --font-display: 'Archivo Variable', 'Heading stand-in', 'Public Sans Variable', system-ui, sans-serif;
+  --font-sans: 'Public Sans Variable', 'Body stand-in', system-ui, sans-serif;
   --font-urdu: 'Noto Nastaliq Urdu', serif;
+  /* Only for the fixed words in scripts/build-fonts.py, such as the city's name. */
+  --font-urdu-name: 'Urdu Name', 'Noto Nastaliq Urdu', serif;
 
   --text-*: initial;
   --text-display: clamp(2.375rem, 1.6rem + 3vw, 3.75rem);
@@ -228,6 +230,13 @@
       transform: translate(-50%, -50%);
     }
   }
+}
+
+/* A row with more to the side fades there. lib/useEdges.ts says where. */
+@utility fade-edges {
+  &[data-more='end'] { mask-image: linear-gradient(to left, transparent, #000 2.5rem) }
+  &[data-more='start'] { mask-image: linear-gradient(to right, transparent, #000 2.5rem) }
+  &[data-more='both'] { mask-image: linear-gradient(to right, transparent, #000 2.5rem calc(100% - 2.5rem), transparent) }
 }
 
 /* Fill-sweep hover: a second colour wipes in from the leading edge. */

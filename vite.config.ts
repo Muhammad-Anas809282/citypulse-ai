@@ -22,10 +22,13 @@ const loadingScreen = (): Plugin[] => [
     apply: 'build',
     transformIndexHtml: {
       order: 'post',
-      handler(html) {
+      handler(html, { bundle }) {
+        // The two fonts of the first screen are asked for at once, so that they are there before the loading screen goes.
+        const fonts = Object.keys(bundle ?? {}).filter((name) => /(archivo-headings|public-sans-latin-wght-normal)-[^/]*\.woff2$/.test(name))
+        const ahead = fonts.map((name) => `<link rel="preload" as="font" type="font/woff2" crossorigin href="/${name}">`).join('')
         const links: string[] = []
         const rest = html.replace(/[ \t]*<link rel="stylesheet"[^>]*>\n?/g, (link) => { links.push(link.trim()); return '' })
-        return rest.replace('<!--boot-end-->', () => links.join('\n'))
+        return rest.replace('<!--boot-end-->', () => links.join('\n')).replace('<style>', () => `${ahead}<style>`)
       },
     },
   },

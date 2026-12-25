@@ -20,7 +20,7 @@ export function SiteFooter() {
           <div className="col-span-2 md:col-span-4 lg:col-span-1">
             <Logo tone="on-dark" />
             <p className="mt-4 max-w-xs text-body text-ink-2">Karachi, reported and repaired in the open.</p>
-            <p lang="ur" dir="rtl" className="mt-3 w-fit font-urdu text-[1.375rem] leading-[2.2] text-ink-2">سٹی پلس کراچی</p>
+            <p lang="ur" dir="rtl" className="mt-3 w-fit font-urdu-name text-[1.375rem] leading-[2.2] text-ink-2">سٹی پلس کراچی</p>
           </div>
           <List title="Platform">
             <li><EnterLink to={wizardPath()} className={link}>Report a problem</EnterLink></li>

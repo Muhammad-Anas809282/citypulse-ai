@@ -27,7 +27,7 @@ export function Tiles<T extends string>({ label, options, value, onValueChange, 
           value={v}
           aria-label={spoken ? `${text}, ${spoken}` : undefined}
           className={cn(
-            'relative flex min-w-0 flex-col items-center justify-center gap-0.5 rounded-md border bg-surface px-0.5 py-2 text-center text-ink-2 transition-[border-color,background-color,color,scale] duration-150 ease-out',
+            'relative flex min-w-0 pointer-coarse:min-h-11 flex-col items-center justify-center gap-0.5 rounded-md border bg-surface px-0.5 py-2 text-center text-ink-2 transition-[border-color,background-color,color,scale] duration-150 ease-out',
             'hover:border-primary hover:text-ink active:scale-[0.97] data-[state=checked]:border-primary data-[state=checked]:bg-primary-soft data-[state=checked]:text-primary-ink',
             forecast ? 'border-dashed border-ai' : 'border-line-strong',
           )}

@@ -4,6 +4,7 @@ import { Accordion as RAccordion, Tabs as RTabs, ToggleGroup } from 'radix-ui'
 import { useId, useState, type ReactNode } from 'react'
 import { cn } from '@/lib/cn'
 import { glide } from '@/lib/motion'
+import { useEdges } from '@/lib/useEdges'
 
 export interface TabItem {
   value: string
@@ -27,11 +28,12 @@ export function Tabs({ items, label, value: controlled, onValueChange, headed }:
   const [own, setOwn] = useState(items[0]?.value)
   const value = controlled ?? own
   const setValue = onValueChange ?? setOwn
+  const row = useEdges<HTMLDivElement>(value)
   return (
     <RTabs.Root value={value} onValueChange={setValue}>
-      <RTabs.List aria-label={label} className="flex gap-1 overflow-x-auto overflow-y-hidden border-b border-line [scrollbar-width:none]">
+      <RTabs.List ref={row} aria-label={label} className="fade-edges relative flex gap-1 overflow-x-auto max-sm:gap-0 overflow-y-hidden border-b border-line [scrollbar-width:none]">
         {items.map((t) => (
-          <RTabs.Trigger key={t.value} value={t.value} className="relative flex h-11 shrink-0 items-center gap-1.5 rounded-t-sm px-3 text-body font-semibold text-ink-3 transition-colors duration-150 -outline-offset-2 hover:text-ink data-[state=active]:text-ink">
+          <RTabs.Trigger key={t.value} value={t.value} className="relative flex h-11 shrink-0 items-center gap-1.5 rounded-t-sm px-3 text-body max-sm:px-2.5 font-semibold text-ink-3 transition-colors duration-150 -outline-offset-2 hover:text-ink data-[state=active]:text-ink">
             {t.label}
             {t.count !== undefined && <span className="tabular rounded-sm bg-sunken px-1.5 text-caption text-ink-2">{t.count}</span>}
             {value === t.value && <motion.span layoutId={`${id}-line`} transition={glide} className="absolute inset-x-2 bottom-0 h-0.5 rounded-full bg-primary" />}

@@ -21,7 +21,7 @@ export function ReportByline({ report }: { report: Report }) {
       <div className="min-w-0 leading-5">
         <PersonName id={report.authorId} className="block truncate text-body leading-5" />
         <p className="truncate text-small text-ink-3">
-          <Link to={areaPath(report.area)} className="rounded-sm hover:text-primary hover:underline hover:underline-offset-3">{report.area}</Link>, <TimeAgo at={report.createdAt} />
+          <Link to={areaPath(report.area)} className="rounded-sm whitespace-nowrap hover:text-primary hover:underline hover:underline-offset-3">{report.area}</Link>, <TimeAgo at={report.createdAt} />
         </p>
       </div>
     </div>

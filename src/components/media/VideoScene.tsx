@@ -6,7 +6,7 @@ import { Scene } from './Scene'
 
 export const clock = (seconds: number) => `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`
 
-const control = 'grid size-10 shrink-0 place-items-center rounded-md text-white transition-[background-color,scale] duration-150 ease-out hover:bg-white/15 active:scale-95 focus-visible:outline-white'
+const control = 'grid size-10 pointer-coarse:size-11 shrink-0 place-items-center rounded-md text-white transition-[background-color,scale] duration-150 ease-out hover:bg-white/15 active:scale-95 focus-visible:outline-white'
 
 /** Plays, pauses and scrubs a drawn scene by driving the SVG's own timeline. Never starts by itself. */
 export function VideoScene({ media, onExpand, className }: { media: DrawnMedia; onExpand?: () => void; className?: string }) {

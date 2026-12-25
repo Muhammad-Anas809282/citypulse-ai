@@ -1,5 +1,6 @@
 import { useGSAP } from '@gsap/react'
 import gsap from 'gsap'
+import * as observer from 'gsap/Observer'
 import { ScrollSmoother } from 'gsap/ScrollSmoother'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { SplitText } from 'gsap/SplitText'
@@ -17,6 +18,21 @@ gsap.registerPlugin(useGSAP, ScrollTrigger, ScrollSmoother, SplitText)
  * this page is still too short, and it argues with links to a section.
  */
 const leftAt = new Map<string, number>()
+
+/**
+ * GSAP 3.15 never takes the wrapper of a killed smoother out of two lists of its own, and the wrapper holds the whole
+ * page that was left. Every visit to a public page stayed in memory. If a later version has no such lists, this does nothing.
+ */
+function letGoOf(wrapper: Element | null) {
+  const { _proxies, _scrollers } = observer as unknown as { _proxies?: unknown[]; _scrollers?: unknown[] }
+  // Each entry is followed by what belongs to it: one item in the first list, two in the second.
+  for (const [list, length] of [[_proxies, 2], [_scrollers, 3]] as const) {
+    const at = list?.indexOf(wrapper) ?? -1
+    if (at >= 0) list!.splice(at, length)
+  }
+  // The last smoother is also held by a mark on the window. The next one makes its own.
+  for (const mark of ['_scrollTop', '_scrollLeft']) Reflect.deleteProperty(window, mark)
+}
 
 /** Room for the fixed header above a section. */
 const HEADER = 72
@@ -50,13 +66,17 @@ export function SitePage({ header, children }: { header: ReactNode; children: Re
   }, [])
 
   useLayoutEffect(() => {
+    const box = wrapper.current
     // On a busy computer the page must catch up with the scroll bar at once, not in slow motion.
     if (smooth) gsap.ticker.lagSmoothing(0)
     if (smooth) smoother.current = ScrollSmoother.create({ wrapper: wrapper.current!, content: content.current!, smooth: 0.6 })
     setReady(true)
     return () => {
       setReady(false)
-      smoother.current?.kill()
+      if (smoother.current) {
+        letGoOf(box)
+        smoother.current.kill()
+      }
       smoother.current = null
       gsap.ticker.lagSmoothing(500, 33)
     }
